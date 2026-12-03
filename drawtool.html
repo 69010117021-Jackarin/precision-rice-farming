@@ -1,0 +1,1918 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Garden Planner | Precision Rice Farming Intelligence</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+<style>
+:root{
+  --bg:#E9F0E9;
+  --white:#FFFFFF;
+  --green:#269E61;
+  --green-dark:#187C49;
+  --green-soft:#E5F4E9;
+  --purple:#A78BFA;
+  --purple-soft:#F0EBFF;
+  --orange:#F4A261;
+  --orange-soft:#FFF0E2;
+  --blue:#65B9DB;
+  --text:#26372D;
+  --muted:#89968D;
+  --border:#E9EEE9;
+  --shadow:0 12px 35px rgba(43,69,49,.08);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Noto Sans Thai','Inter',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* APP SHELL — SAME AS HOME */
+.app-shell{
+  width:97vw;
+  min-height:94vh;
+  margin:3vh auto;
+  background:#fff;
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:27px;
+  box-shadow:0 18px 60px rgba(44,70,49,.10);
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+
+/* SIDEBAR — SAME AS HOME */
+.sidebar{
+  position:absolute;
+  z-index:1000;
+  top:0;left:0;bottom:0;
+  width:72px;
+  background:rgba(255,255,255,.98);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  padding:20px 0;
+  overflow:hidden;
+  transition:width .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;
+}
+.sidebar:hover{
+  width:190px;
+  box-shadow:12px 0 35px rgba(40,65,45,.10);
+}
+.brand-mark{
+  width:40px;height:40px;min-width:40px;
+  margin:0 16px 32px;
+  border-radius:13px;
+  background:var(--green);
+  color:white;
+  display:grid;place-items:center;
+}
+.brand-mark svg{width:22px;height:22px}
+.side-nav{display:flex;flex-direction:column;gap:9px;width:100%;padding:0 11px}
+.side-link{
+  height:43px;min-height:43px;width:100%;
+  padding:0 13px;
+  display:flex;align-items:center;gap:15px;
+  border-radius:13px;
+  color:#96A198;
+  white-space:nowrap;
+  transition:.2s;
+}
+.side-link svg{width:20px;height:20px;min-width:20px;stroke-width:1.9}
+.side-link span{
+  font-size:12px;font-weight:500;
+  opacity:0;transform:translateX(-8px);
+  transition:opacity .2s,transform .25s;
+}
+.sidebar:hover .side-link span{opacity:1;transform:translateX(0)}
+.side-link:hover,.side-link.active{color:var(--green);background:var(--green-soft)}
+.side-link.active svg{stroke-width:2.3}
+.sidebar-bottom{margin-top:auto;padding:0 11px}
+.profile-link{
+  height:43px;padding:0 13px;
+  display:flex;align-items:center;gap:15px;
+  color:#9878E8;white-space:nowrap;
+}
+.profile-link svg{width:20px;height:20px;min-width:20px}
+.profile-link span{font-size:12px;opacity:0;transition:.2s}
+.sidebar:hover .profile-link span{opacity:1}
+
+/* MAIN */
+.main-area{margin-left:72px;width:calc(100% - 72px);min-width:0}
+.topbar{
+  height:68px;min-height:68px;padding:0 27px;
+  display:flex;align-items:center;gap:30px;
+  border-bottom:1px solid var(--border);
+  background:white;
+}
+.brand-name{font-size:18px;font-weight:800;white-space:nowrap;letter-spacing:-.5px}
+.brand-name span{color:var(--green)}
+.top-menu{display:flex;align-items:center;gap:7px}
+.top-menu a{
+  font-size:12px;color:#7E8A81;
+  padding:9px 14px;border-radius:30px;
+}
+.top-menu a:hover,.top-menu a.active{color:var(--green);background:var(--green-soft);font-weight:600}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.search-box{
+  width:190px;height:38px;border-radius:30px;
+  background:#F4F7F4;display:flex;align-items:center;
+  gap:9px;padding:0 13px;color:#9AA69D;
+}
+.search-box svg{width:16px}
+.search-box input{border:0;outline:0;background:transparent;width:100%;font-size:11px}
+.top-icon{
+  width:37px;height:37px;border-radius:50%;
+  border:1px solid var(--border);background:white;
+  color:#829087;display:grid;place-items:center;
+}
+.top-icon svg{width:16px}
+
+/* PAGE CONTENT */
+.content{
+  padding:21px 24px 24px;
+  background:#F0F4EF;
+  min-height:calc(94vh - 68px);
+}
+.page-heading{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:15px;margin-bottom:15px;
+}
+.eyebrow{font-size:10px;color:var(--green);font-weight:700;letter-spacing:1px}
+.page-heading h1{font-size:22px;line-height:1.45;margin-top:3px;font-weight:800}
+.page-heading p{font-size:10px;color:var(--muted);margin-top:3px}
+.heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status-pill{
+  display:flex;align-items:center;gap:7px;
+  padding:8px 12px;background:white;border:1px solid var(--border);
+  border-radius:30px;font-size:10px;color:#738078;
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#269E61}
+
+/* BUTTONS */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border:1px solid var(--border);background:white;color:#65736A;
+  border-radius:11px;padding:9px 12px;font-size:10px;font-weight:600;
+  transition:.2s;white-space:nowrap;
+}
+.btn svg{width:14px;height:14px}
+.btn:hover{transform:translateY(-1px);box-shadow:0 5px 15px rgba(43,69,49,.08)}
+.btn-primary{background:var(--green);color:white;border-color:var(--green)}
+.btn-primary:hover{background:var(--green-dark)}
+.btn-soft{background:var(--green-soft);color:var(--green);border-color:#D5EBDD}
+.btn-danger{color:#D65D5D;background:#FFF3F1;border-color:#F5DEDA}
+.btn-small{padding:6px 9px;font-size:9px;border-radius:8px}
+.icon-btn{
+  width:31px;height:31px;border:1px solid var(--border);
+  background:white;border-radius:9px;display:grid;place-items:center;color:#7C8A80;
+}
+.icon-btn svg{width:14px}
+
+/* WORKSPACE */
+.workspace{
+  display:grid;
+  grid-template-columns:225px minmax(300px,1fr) 245px;
+  gap:13px;
+  height:calc(94vh - 165px);
+  min-height:570px;
+  max-height:850px;
+}
+.panel{
+  background:white;border:1px solid var(--border);
+  border-radius:17px;box-shadow:0 4px 16px rgba(43,69,49,.035);
+  min-width:0;overflow:hidden;
+}
+.panel-head{
+  padding:13px 14px 11px;border-bottom:1px solid #EEF1ED;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.panel-title{font-size:11px;font-weight:800;display:flex;align-items:center;gap:7px}
+.panel-title svg{width:15px;color:var(--green)}
+.panel-subtitle{font-size:9px;color:var(--muted);margin-top:3px}
+.panel-body{padding:13px;overflow:auto;max-height:calc(100% - 52px)}
+.field-label{font-size:10px;font-weight:700;color:#58675D;display:block;margin-bottom:6px}
+.form-group{margin-bottom:12px}
+.form-control{
+  width:100%;height:35px;border:1px solid #E7ECE7;
+  background:#FAFCFA;border-radius:9px;padding:0 10px;
+  outline:none;color:var(--text);font-size:10px;
+}
+textarea.form-control{height:62px;padding:9px;resize:vertical}
+.form-control:focus{border-color:#8BC9A0;box-shadow:0 0 0 3px #269E6112}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.helper{font-size:9px;color:#9AA69D;line-height:1.7;margin-top:5px}
+.divider{height:1px;background:#EEF1ED;margin:13px 0}
+.tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tool-button{
+  min-height:61px;border:1px solid #E9EEE9;background:#FBFCFB;
+  border-radius:11px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:5px;color:#718077;font-size:9px;
+}
+.tool-button svg{width:18px;color:var(--green)}
+.tool-button:hover,.tool-button.selected{background:var(--green-soft);border-color:#BBDDC5;color:var(--green)}
+.steps{display:flex;flex-direction:column;gap:9px}
+.step{display:flex;align-items:center;gap:9px;font-size:9px;color:#7D8980}
+.step-number{
+  width:22px;height:22px;border-radius:50%;background:#F0F4F0;
+  color:#849188;display:grid;place-items:center;font-size:9px;font-weight:700;
+}
+.step.done .step-number{background:var(--green-soft);color:var(--green)}
+.step.current{color:var(--green);font-weight:700}
+.step.current .step-number{background:var(--green);color:white}
+
+/* MAP */
+.map-panel{display:flex;flex-direction:column;position:relative}
+.map-toolbar{
+  min-height:48px;padding:8px 11px;border-bottom:1px solid #EEF1ED;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+}
+.map-toolbar-left,.map-toolbar-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.map-mode{
+  display:flex;background:#F2F6F2;padding:3px;border-radius:9px;gap:2px;
+}
+.map-mode button{
+  border:0;background:transparent;color:#87948B;padding:6px 9px;
+  border-radius:7px;font-size:9px;
+}
+.map-mode button.active{background:white;color:var(--green);box-shadow:0 2px 5px #0000000b;font-weight:700}
+.map-container{position:relative;flex:1;min-height:300px;background:#E7EEE7}
+#map2d,#map3d{position:absolute;inset:0;width:100%;height:100%}
+#map3d{display:none}
+.map-overlay{
+  position:absolute;z-index:500;left:12px;top:12px;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(10px);
+  border:1px solid #ffffff;border-radius:11px;padding:9px 11px;
+  box-shadow:0 4px 15px #203d2814;font-size:9px;color:#637168;
+}
+.map-overlay strong{display:block;color:#33463A;font-size:10px;margin-bottom:3px}
+.map-legend{
+  position:absolute;z-index:500;right:12px;bottom:25px;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(10px);
+  border:1px solid white;border-radius:10px;padding:9px 11px;
+  box-shadow:0 4px 15px #203d2814;font-size:9px;color:#68766D;
+}
+.legend-item{display:flex;align-items:center;gap:6px;margin:4px 0}
+.legend-dot{width:8px;height:8px;border-radius:50%;background:#269E61}
+.map-footer{
+  min-height:34px;padding:7px 12px;border-top:1px solid #EEF1ED;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  color:#98A39A;font-size:8px;
+}
+.leaflet-container{font-family:'Noto Sans Thai',sans-serif}
+.leaflet-control-attribution{font-size:8px!important}
+.plant-marker{background:transparent;border:0}
+
+/* RIGHT PANEL */
+.metric-card{
+  padding:11px;border:1px solid #EAF0EA;background:#FAFCFA;
+  border-radius:12px;margin-bottom:9px;
+}
+.metric-label{font-size:9px;color:#87948B}
+.metric-value{font-family:'Inter','Noto Sans Thai',sans-serif;font-size:21px;font-weight:800;color:#2D4937;margin-top:3px}
+.metric-unit{font-size:9px;color:#91A097;margin-left:3px}
+.metric-foot{font-size:8px;color:#A0AAA2;margin-top:2px}
+.preset-row{display:flex;gap:5px}
+.preset{
+  flex:1;border:1px solid #E6ECE6;background:#FAFCFA;
+  color:#718077;border-radius:8px;padding:7px 3px;font-size:9px;
+}
+.preset:hover,.preset.active{background:var(--green-soft);border-color:#BBDDC5;color:var(--green);font-weight:700}
+.range-row{display:flex;align-items:center;gap:8px}
+.range-row input{flex:1;accent-color:var(--green)}
+.range-value{font-family:Inter,sans-serif;font-size:10px;font-weight:700;min-width:37px;text-align:right}
+.budget-line{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:#849087;margin:7px 0}
+.budget-line strong{font-family:Inter,'Noto Sans Thai',sans-serif;color:#43564A;font-size:10px}
+.budget-total{
+  background:linear-gradient(120deg,#E5F4E9,#F2F8F1);
+  border:1px solid #D8EBDD;border-radius:12px;padding:12px;margin-top:10px;
+}
+.budget-total span{font-size:9px;color:#6E8976}
+.budget-total strong{display:block;font-family:Inter,sans-serif;font-size:22px;color:var(--green-dark);margin-top:3px}
+.disclaimer{font-size:8px;line-height:1.7;color:#9AA69D;margin-top:10px}
+
+/* LOWER DATA AREA */
+.data-section{margin-top:13px;background:white;border:1px solid var(--border);border-radius:17px;overflow:hidden}
+.data-tabs{display:flex;gap:4px;padding:9px 12px;border-bottom:1px solid #EEF1ED;overflow-x:auto}
+.data-tab{
+  border:0;background:transparent;padding:8px 12px;border-radius:9px;
+  color:#87948B;font-size:10px;white-space:nowrap;
+}
+.data-tab.active{background:var(--green-soft);color:var(--green);font-weight:700}
+.tab-content{display:none;padding:13px}
+.tab-content.active{display:block}
+.table-wrap{overflow:auto;max-height:230px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:9px 10px;border-bottom:1px solid #F0F3F0;text-align:left;font-size:9px}
+th{color:#839087;font-weight:700;background:#FAFCFA;position:sticky;top:0}
+td{color:#56665B}
+tr:hover td{background:#F8FBF8}
+tr.selected td{background:#EAF6ED}
+.empty-state{text-align:center;padding:24px;color:#9AA69D;font-size:10px}
+.coord-table td,.coord-table th{font-family:Inter,'Noto Sans Thai',sans-serif;font-size:9px}
+.field-list{display:flex;flex-direction:column;gap:7px}
+.field-item{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border:1px solid #EAF0EA;border-radius:10px;padding:9px 10px;
+}
+.field-item.active{border-color:#A9D7B7;background:#F2FAF4}
+.field-info{min-width:0}
+.field-info strong{display:block;font-size:10px;overflow:hidden;text-overflow:ellipsis}
+.field-info span{font-size:8px;color:#95A198}
+.field-actions{display:flex;gap:4px}
+.field-actions button{width:27px;height:27px;border:1px solid #E9EEE9;background:white;border-radius:7px;color:#829087}
+.field-actions svg{width:12px}
+.notice{
+  padding:9px 10px;background:#F4F8F4;border:1px solid #E6EFE6;
+  border-radius:9px;color:#758279;font-size:9px;line-height:1.7;
+}
+.notice.warning{background:#FFF8EF;border-color:#F5E7D5;color:#A17C4D}
+.notice.error{background:#FFF3F1;border-color:#F4DCD7;color:#B45D54}
+
+/* MODAL */
+.modal-backdrop{
+  position:fixed;inset:0;background:#1C3025A8;z-index:3000;
+  display:none;align-items:center;justify-content:center;padding:18px;
+}
+.modal-backdrop.show{display:flex}
+.modal{
+  width:min(520px,100%);max-height:85vh;overflow:auto;
+  background:white;border-radius:18px;box-shadow:0 20px 70px #0003;
+}
+.modal-head{padding:15px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{font-size:13px}
+.modal-body{padding:17px}
+.modal-close{border:0;background:#F2F5F2;border-radius:8px;width:30px;height:30px}
+.modal-close svg{width:15px}
+.modal-foot{padding:12px 17px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:7px}
+
+/* FOOTER */
+.footer{
+  display:flex;justify-content:space-between;gap:12px;
+  padding:16px 2px 0;color:#9AA69D;font-size:9px;
+}
+
+/* RESPONSIVE */
+@media(max-width:1250px){
+  .workspace{grid-template-columns:205px minmax(280px,1fr) 220px;gap:9px}
+  .content{padding:18px}
+  .topbar{gap:15px;padding:0 20px}
+  .search-box{width:150px}
+}
+@media(max-width:1000px){
+  .workspace{height:auto;max-height:none;grid-template-columns:210px minmax(0,1fr)}
+  .right-panel{grid-column:1/-1}
+  .right-panel .panel-body{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .right-panel .panel-body>.divider{display:none}
+  .right-panel .panel-body>.form-group{margin:0}
+  .right-panel .panel-body>.metric-card{margin:0}
+  .map-panel{min-height:570px}
+  .left-panel{min-height:570px}
+}
+@media(max-width:750px){
+  .app-shell{width:100%;min-height:100vh;margin:0;border-radius:0}
+  .topbar{padding:0 15px;gap:12px}
+  .top-menu{display:none}
+  .search-box{display:none}
+  .content{padding:17px 13px}
+  .page-heading{align-items:flex-start;flex-direction:column}
+  .workspace{display:flex;flex-direction:column;height:auto}
+  .left-panel,.right-panel{min-height:unset}
+  .left-panel .panel-body,.right-panel .panel-body{max-height:none}
+  .map-panel{min-height:470px}
+  .right-panel .panel-body{display:block}
+  .right-panel .panel-body>.form-group,.right-panel .panel-body>.metric-card{margin-bottom:11px}
+  .map-container{min-height:410px}
+  .footer{flex-direction:column}
+}
+@media(max-width:600px){
+  .sidebar{display:none}
+  .main-area{margin-left:0;width:100%}
+  .topbar-right{gap:6px}
+  .top-icon{width:33px;height:33px}
+  .page-heading h1{font-size:19px}
+  .heading-actions{width:100%}
+  .heading-actions .btn{flex:1}
+  .data-tabs{padding:7px}
+  .tab-content{padding:9px}
+}
+@media(max-width:390px){
+  .map-toolbar{align-items:flex-start}
+  .map-toolbar-right{width:100%}
+  .map-mode{width:100%}
+  .map-mode button{flex:1}
+}
+</style>
+</head>
+
+<body>
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="brand-mark"><i data-lucide="sprout"></i></div>
+    <nav class="side-nav">
+      <a href="home.html" class="side-link"><i data-lucide="house"></i><span>Home</span></a>
+      <a href="map.html" class="side-link"><i data-lucide="map"></i><span>Map View</span></a>
+      <a href="dashboard.html" class="side-link"><i data-lucide="chart-pie"></i><span>Dashboard</span></a>
+      <a href="drawtool.html" class="side-link active"><i data-lucide="pencil-ruler"></i><span>Draw Tool</span></a>
+      <a href="rainradar.html" class="side-link"><i data-lucide="cloud-rain"></i><span>Rain Radar</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <a href="#" class="profile-link"><i data-lucide="user-round"></i><span>Profile</span></a>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="brand-name">Precision <span>Rice</span></div>
+      <nav class="top-menu">
+        <a href="home.html">Home</a>
+        <a href="map.html">Fields</a>
+        <a href="dashboard.html">Analyze</a>
+        <a href="drawtool.html" class="active">Plan</a>
+      </nav>
+      <div class="topbar-right">
+        <div class="search-box"><i data-lucide="search"></i><input id="globalSearch" type="search" placeholder="Search field..."></div>
+        <button class="top-icon" aria-label="Help" onclick="showHelp()"><i data-lucide="circle-help"></i></button>
+        <button class="top-icon" aria-label="Notifications"><i data-lucide="bell"></i></button>
+        <button class="top-icon" aria-label="Settings" onclick="showHelp()"><i data-lucide="settings"></i></button>
+      </div>
+    </header>
+
+    <section class="content">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">SMART FIELD PLANNER · MINI LANDQ BONUS</div>
+          <h1>วางแผนสวนของฉัน <span style="color:var(--green)">My Garden Planner</span></h1>
+          <p>วาดขอบเขตแปลง วางผังปลูก คำนวณจำนวนต้น และประมาณงบประมาณเบื้องต้น</p>
+        </div>
+        <div class="heading-actions">
+          <div class="status-pill"><span class="status-dot"></span> บันทึกในอุปกรณ์นี้</div>
+          <a href="home.html" class="btn"><i data-lucide="house"></i> กลับหน้าแรก</a>
+        </div>
+      </div>
+
+      <div class="workspace">
+
+        <!-- LEFT: DRAWING TOOLS -->
+        <section class="panel left-panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title"><i data-lucide="pencil-ruler"></i> เครื่องมือวาดแปลง</div>
+              <div class="panel-subtitle">จัดการขอบเขตและข้อมูลพื้นที่</div>
+            </div>
+            <button class="icon-btn" onclick="clearCurrentSelection()" title="ยกเลิกการเลือก"><i data-lucide="x"></i></button>
+          </div>
+          <div class="panel-body">
+
+            <div class="form-group">
+              <label class="field-label">เครื่องมือวาด</label>
+              <div class="tool-grid">
+                <button class="tool-button" onclick="startDraw()" id="drawButton">
+                  <i data-lucide="pentagon"></i><span>วาดแปลงใหม่</span>
+                </button>
+                <button class="tool-button" onclick="startEdit()">
+                  <i data-lucide="edit-3"></i><span>แก้ไขขอบเขต</span>
+                </button>
+                <button class="tool-button" onclick="deleteCurrent()">
+                  <i data-lucide="trash-2"></i><span>ลบแปลงที่เลือก</span>
+                </button>
+                <button class="tool-button" onclick="fitAllFields()">
+                  <i data-lucide="scan"></i><span>แสดงทุกแปลง</span>
+                </button>
+              </div>
+              <div class="helper">เลือกเครื่องมือวาด แล้วคลิกบนแผนที่เพื่อกำหนดจุดมุมของแปลง ดับเบิลคลิกเพื่อจบการวาด</div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="form-group">
+              <label class="field-label">ข้อมูลแปลงที่เลือก</label>
+              <label class="field-label" for="fieldName">ชื่อแปลง</label>
+              <input class="form-control" id="fieldName" placeholder="เช่น แปลงทดลองที่ 1">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="cropType">พืชที่วางแผนปลูก</label>
+              <select class="form-control" id="cropType">
+                <option value="ข้าว">ข้าว</option>
+                <option value="มะม่วง">มะม่วง</option>
+                <option value="มะพร้าว">มะพร้าว</option>
+                <option value="ยูคาลิปตัส">ยูคาลิปตัส</option>
+                <option value="ไม้ผล">ไม้ผล</option>
+                <option value="พืชอื่น ๆ">พืชอื่น ๆ</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="fieldDescription">รายละเอียด</label>
+              <textarea class="form-control" id="fieldDescription" placeholder="รายละเอียดเพิ่มเติมของแปลง..."></textarea>
+            </div>
+            <div class="form-group">
+              <button class="btn btn-primary" style="width:100%" onclick="saveCurrentField()">
+                <i data-lucide="save"></i> บันทึกข้อมูลแปลง
+              </button>
+            </div>
+
+            <div class="divider"></div>
+            <div class="form-group">
+              <label class="field-label">ขั้นตอนการใช้งาน</label>
+              <div class="steps">
+                <div class="step current" id="step1"><span class="step-number">1</span> วาดขอบเขตแปลง</div>
+                <div class="step" id="step2"><span class="step-number">2</span> บันทึกข้อมูลแปลง</div>
+                <div class="step" id="step3"><span class="step-number">3</span> จำลองการปลูก</div>
+                <div class="step" id="step4"><span class="step-number">4</span> ดูจำนวนต้นและงบประมาณ</div>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="form-group">
+              <label class="field-label">ข้อมูลพื้นที่แปลง</label>
+              <div class="metric-card">
+                <div class="metric-label">พื้นที่แปลงที่เลือก</div>
+                <div class="metric-value" id="areaRai">— <span class="metric-unit">ไร่</span></div>
+                <div class="metric-foot" id="areaDetail">วาดหรือเลือกแปลงเพื่อดูพื้นที่</div>
+              </div>
+            </div>
+            <div class="form-group">
+              <button class="btn" style="width:100%" onclick="document.getElementById('geoImport').click()">
+                <i data-lucide="file-up"></i> นำเข้า GeoJSON
+              </button>
+              <input type="file" id="geoImport" accept=".geojson,.json,application/geo+json,application/json" hidden>
+            </div>
+          </div>
+        </section>
+
+        <!-- CENTER: MAP -->
+        <section class="panel map-panel">
+          <div class="map-toolbar">
+            <div class="map-toolbar-left">
+              <div class="map-mode">
+                <button class="active" id="mode2d" onclick="switchMapMode('2d')">2D Map</button>
+                <button id="mode3d" onclick="switchMapMode('3d')">3D View</button>
+              </div>
+              <button class="btn btn-small" onclick="resetView()"><i data-lucide="crosshair"></i> Reset View</button>
+            </div>
+            <div class="map-toolbar-right">
+              <select class="form-control" id="basemapSelect" style="width:130px;height:30px;font-size:9px" onchange="changeBasemap(this.value)">
+                <option value="satellite">ภาพดาวเทียม</option>
+                <option value="street">แผนที่ถนน</option>
+              </select>
+              <button class="btn btn-small btn-soft" onclick="goToField()"><i data-lucide="locate-fixed"></i> ไปที่แปลง</button>
+            </div>
+          </div>
+          <div class="map-container">
+            <div id="map2d"></div>
+            <div id="map3d"></div>
+            <div class="map-overlay">
+              <strong id="mapLabel">My Garden Planner · 2D</strong>
+              <span id="mapCoordinates">สุพรรณบุรี ประเทศไทย</span>
+            </div>
+            <div class="map-legend">
+              <div style="font-weight:700;margin-bottom:5px">สัญลักษณ์</div>
+              <div class="legend-item"><span class="legend-dot"></span> ขอบเขตแปลง</div>
+              <div class="legend-item"><span class="legend-dot" style="background:#F4A261"></span> จุดปลูกจำลอง</div>
+            </div>
+          </div>
+          <div class="map-footer">
+            <span id="mapStatus">พร้อมใช้งาน · วาดแปลงบนแผนที่</span>
+            <span>© Esri · OpenStreetMap · Leaflet</span>
+          </div>
+        </section>
+
+        <!-- RIGHT: PLANTING + BUDGET -->
+        <section class="panel right-panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title"><i data-lucide="sprout"></i> ตั้งค่าการปลูก</div>
+              <div class="panel-subtitle">ปรับระยะปลูกและคำนวณผลลัพธ์</div>
+            </div>
+            <span class="status-pill" style="padding:5px 8px">Planner</span>
+          </div>
+          <div class="panel-body">
+
+            <div class="form-group">
+              <label class="field-label">ระยะปลูกตัวอย่าง</label>
+              <div class="preset-row">
+                <button class="preset" onclick="setPreset(6,6,this)">6 × 6</button>
+                <button class="preset" onclick="setPreset(8,8,this)">8 × 8</button>
+                <button class="preset" onclick="setPreset(10,10,this)">10 × 10</button>
+              </div>
+              <div class="helper">ระยะระหว่างต้น × ระยะระหว่างแถว (เมตร)</div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="field-label" for="plantSpacing">ระหว่างต้น (ม.)</label>
+                <input class="form-control plan-input" type="number" id="plantSpacing" min="0.5" max="100" step="0.5" value="8">
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="rowSpacing">ระหว่างแถว (ม.)</label>
+                <input class="form-control plan-input" type="number" id="rowSpacing" min="0.5" max="100" step="0.5" value="8">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label">ทิศทางแนวแถว</label>
+              <div class="range-row">
+                <input type="range" id="rowAngle" min="0" max="180" value="0">
+                <span class="range-value" id="angleValue">0°</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="edgeBuffer">ระยะเว้นจากขอบแปลง (เมตร)</label>
+              <input class="form-control plan-input" type="number" id="edgeBuffer" min="0" max="100" step="0.5" value="2">
+            </div>
+
+            <button class="btn btn-primary" style="width:100%;margin-bottom:11px" onclick="simulatePlanting()">
+              <i data-lucide="play"></i> จำลองการปลูก
+            </button>
+
+            <div class="metric-card">
+              <div class="metric-label">จำนวนต้นที่จัดวางได้</div>
+              <div class="metric-value" id="plantCount">0 <span class="metric-unit">ต้น</span></div>
+              <div class="metric-foot" id="rowCount">จำนวนแถว: 0 แถว</div>
+            </div>
+
+            <div class="divider"></div>
+            <div class="form-group">
+              <label class="field-label">ประมาณงบประมาณ</label>
+              <div class="form-group">
+                <label class="field-label" for="seedPrice">ราคาต้นกล้าต่อต้น (บาท)</label>
+                <input class="form-control budget-input" type="number" id="seedPrice" min="0" step="1" value="50">
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="plantCost">ค่าปลูกต่อต้น (บาท)</label>
+                <input class="form-control budget-input" type="number" id="plantCost" min="0" step="1" value="10">
+              </div>
+              <div class="helper">ราคาสมมุติ แก้ไขได้</div>
+            </div>
+
+            <div class="budget-line"><span>ค่าต้นกล้ารวม</span><strong id="seedTotal">฿0</strong></div>
+            <div class="budget-line"><span>ค่าปลูกรวม</span><strong id="laborTotal">฿0</strong></div>
+            <div class="budget-total">
+              <span>งบประมาณรวมเบื้องต้น</span>
+              <strong id="budgetTotal">฿0</strong>
+            </div>
+            <div class="disclaimer">
+              * งบประมาณรวมเฉพาะต้นกล้าและค่าปลูก ไม่รวมค่าเตรียมดิน ระบบน้ำ ปุ๋ย และค่าดูแลอื่น ๆ
+            </div>
+
+            <div class="divider"></div>
+            <div class="form-group">
+              <label class="field-label">มุมมอง 3D</label>
+              <div class="form-group">
+                <label class="field-label" for="treeHeight">ความสูงต้นไม้จำลอง (เมตร)</label>
+                <input class="form-control" id="treeHeight" type="number" min="1" max="30" value="5">
+              </div>
+              <button class="btn" style="width:100%" onclick="switchMapMode('3d')"><i data-lucide="box"></i> ดูแปลง 3D</button>
+              <div class="helper">แสดงต้นไม้จำลองบนพื้นราบ ไม่ใช่ต้นไม้จริงหรือภูมิประเทศสูง–ต่ำจริง</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- DATA AND FIELD MANAGEMENT -->
+      <section class="data-section">
+        <div class="data-tabs">
+          <button class="data-tab active" data-tab="fieldsTab">แปลงของฉัน</button>
+          <button class="data-tab" data-tab="coordinatesTab">ตารางพิกัด</button>
+          <button class="data-tab" data-tab="summaryTab">สรุปผลการปลูก</button>
+          <button class="data-tab" data-tab="exportTab">นำเข้า / ส่งออก</button>
+        </div>
+
+        <div class="tab-content active" id="fieldsTab">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px">
+            <div>
+              <div style="font-size:11px;font-weight:800">รายการแปลงที่บันทึก</div>
+              <div class="helper">เลือกแปลงเพื่อแก้ไข ดูตำแหน่ง หรือจำลองการปลูกแยกแต่ละแปลง</div>
+            </div>
+            <span class="status-pill" id="fieldCountLabel">0 แปลง</span>
+          </div>
+          <div class="field-list" id="fieldList">
+            <div class="empty-state">ยังไม่มีแปลงที่บันทึก</div>
+          </div>
+        </div>
+
+        <div class="tab-content" id="coordinatesTab">
+          <div style="font-size:11px;font-weight:800;margin-bottom:9px">พิกัดจุดมุมของแปลงที่เลือก</div>
+          <div class="table-wrap">
+            <table class="coord-table">
+              <thead><tr><th>จุดที่</th><th>Latitude</th><th>Longitude</th></tr></thead>
+              <tbody id="coordinateRows"><tr><td colspan="3" class="empty-state">เลือกแปลงเพื่อดูพิกัด</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-content" id="summaryTab">
+          <div style="font-size:11px;font-weight:800;margin-bottom:9px">สรุปผลการจำลองของแปลงที่เลือก</div>
+          <div class="table-wrap">
+            <table>
+              <tbody id="summaryRows">
+                <tr><td>ชื่อแปลง</td><td>—</td></tr>
+                <tr><td>พื้นที่</td><td>—</td></tr>
+                <tr><td>ระยะปลูก</td><td>—</td></tr>
+                <tr><td>จำนวนต้น</td><td>0</td></tr>
+                <tr><td>จำนวนแถว</td><td>0</td></tr>
+                <tr><td>งบประมาณรวม</td><td>฿0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-content" id="exportTab">
+          <div style="font-size:11px;font-weight:800;margin-bottom:10px">นำเข้าและส่งออกข้อมูล</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="btn btn-soft" onclick="exportFieldsGeoJSON()"><i data-lucide="file-json"></i> Export แปลง GeoJSON</button>
+            <button class="btn" onclick="exportPlantsGeoJSON()"><i data-lucide="map-pin"></i> Export จุดปลูก GeoJSON</button>
+            <button class="btn" onclick="exportCSV()"><i data-lucide="file-spreadsheet"></i> Export CSV</button>
+            <button class="btn" onclick="exportExcel()"><i data-lucide="file-spreadsheet"></i> Export Excel</button>
+            <button class="btn" onclick="document.getElementById('geoImport').click()"><i data-lucide="file-up"></i> Import GeoJSON</button>
+          </div>
+          <div class="notice" style="margin-top:12px">
+            ข้อมูลส่งออกจะใช้ขอบเขตแปลงและผลการจำลองล่าสุดที่บันทึกไว้ในเบราว์เซอร์
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>© 2026 Precision Rice Farming Intelligence</span>
+        <span>Geospatial Technology · Smart Agriculture</span>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<!-- FIELD MODAL -->
+<div class="modal-backdrop" id="messageModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">แจ้งเตือน</h3>
+      <button class="modal-close" onclick="closeModal()"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body" id="modalMessage"></div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" onclick="closeModal()">ตกลง</button>
+    </div>
+  </div>
+</div>
+
+<script>
+lucide.createIcons();
+
+/* -------------------------------------------------------
+   CONFIGURATION
+------------------------------------------------------- */
+const STORAGE_KEY = 'miniLandQ_gardenPlanner_v1';
+const MAX_PLANTS = 1200;
+const DEFAULT_CENTER = [14.4745, 100.1177]; // Suphan Buri
+
+let map;
+let drawnItems;
+let drawControl;
+let currentLayer = null;
+let currentFieldId = null;
+let fields = [];
+let plantFeatures = [];
+let currentPlants = [];
+let currentArea = 0;
+let currentRows = 0;
+let mapMode = '2d';
+let mapLibre = null;
+let map3dReady = false;
+let selectedBasemap = 'satellite';
+let isEditing = false;
+
+/* -------------------------------------------------------
+   HELPERS
+------------------------------------------------------- */
+const $ = id => document.getElementById(id);
+
+function numberValue(id, fallback=0){
+  const value = Number($(id).value);
+  return Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+function fmt(value, digits=2){
+  return Number(value || 0).toLocaleString('th-TH',{maximumFractionDigits:digits});
+}
+function money(value){
+  return '฿' + Number(value || 0).toLocaleString('th-TH',{maximumFractionDigits:0});
+}
+function makeId(){
+  return 'FIELD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+}
+function showModal(title,message){
+  $('modalTitle').textContent = title;
+  $('modalMessage').innerHTML = message;
+  $('messageModal').classList.add('show');
+}
+function closeModal(){
+  $('messageModal').classList.remove('show');
+}
+function setStatus(message){
+  $('mapStatus').textContent = message;
+}
+function setStep(step){
+  for(let i=1;i<=4;i++){
+    const el = $('step'+i);
+    el.classList.toggle('done',i<step);
+    el.classList.toggle('current',i===step);
+  }
+}
+function downloadFile(content,filename,type){
+  const blob = new Blob([content],{type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function safeNumberInput(input){
+  let v = Number(input.value);
+  if(!Number.isFinite(v) || v < 0){
+    input.value = 0;
+    return 0;
+  }
+  return v;
+}
+
+/* -------------------------------------------------------
+   MAP INITIALIZATION
+------------------------------------------------------- */
+function satelliteLayer(){
+  return L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:17,maxNativeZoom:17,attribution:'Tiles © Esri'}
+  );
+}
+function streetLayer(){
+  return L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:17,maxNativeZoom:17,attribution:'Tiles © Esri'}
+  );
+}
+let baseLayer;
+
+function initMap(){
+  map = L.map('map2d',{
+    center:DEFAULT_CENTER,
+    zoom:12,
+    zoomControl:true,
+    preferCanvas:true
+  });
+
+  baseLayer = satelliteLayer();
+  baseLayer.addTo(map);
+
+  drawnItems = new L.FeatureGroup();
+  map.addLayer(drawnItems);
+
+  drawControl = new L.Control.Draw({
+    position:'topleft',
+    draw:{
+      polygon:{
+        allowIntersection:false,
+        showArea:true,
+        shapeOptions:{color:'#269E61',weight:3,fillColor:'#269E61',fillOpacity:.15}
+      },
+      rectangle:false,
+      polyline:false,
+      circle:false,
+      circlemarker:false,
+      marker:false
+    },
+    edit:{
+      featureGroup:drawnItems,
+      edit:true,
+      remove:true
+    }
+  });
+  map.addControl(drawControl);
+
+  map.on(L.Draw.Event.CREATED,e=>{
+    const layer = e.layer;
+    if(!validateLayer(layer)) return;
+    drawnItems.addLayer(layer);
+    selectLayer(layer);
+    $('fieldName').value = 'แปลงใหม่ ' + (fields.length+1);
+    $('fieldDescription').value = '';
+    $('cropType').value = 'ข้าว';
+    setStatus('วาดแปลงแล้ว · กรุณาบันทึกข้อมูลแปลง');
+    setStep(2);
+    updateFieldMetrics();
+  });
+
+  map.on(L.Draw.Event.EDITED,e=>{
+    e.layers.eachLayer(layer=>{
+      if(!validateLayer(layer)){
+        showModal('ขอบเขตไม่ถูกต้อง','พบขอบเขตแปลงที่ไม่ถูกต้อง กรุณาตรวจสอบจุดมุมและแก้ไขอีกครั้ง');
+        return;
+      }
+      const field = getFieldByLayer(layer);
+      if(field){
+        field.geometry = layer.toGeoJSON().geometry;
+        field.plants = [];
+        field.plan = null;
+        field.updatedAt = new Date().toISOString();
+      }
+      if(layer === currentLayer){
+        currentPlants = [];
+        plantFeatures = [];
+        updatePlantLayer();
+      }
+    });
+    saveStorage();
+    updateFieldList();
+    updateFieldMetrics();
+    updatePlantResults();
+    setStatus('แก้ไขขอบเขตแล้ว · ผลจำลองเดิมถูกล้าง');
+  });
+
+  map.on(L.Draw.Event.DELETED,e=>{
+    e.layers.eachLayer(layer=>{
+      const field = getFieldByLayer(layer);
+      if(field) fields = fields.filter(f=>f.id!==field.id);
+      if(layer===currentLayer){
+        currentLayer=null;
+        currentFieldId=null;
+        currentPlants=[];
+        plantFeatures=[];
+      }
+    });
+    saveStorage();
+    updateFieldList();
+    updateFieldMetrics();
+    updatePlantResults();
+    setStatus('ลบแปลงแล้ว');
+  });
+
+  map.on('click',e=>{
+    $('mapCoordinates').textContent =
+      e.latlng.lat.toFixed(5)+', '+e.latlng.lng.toFixed(5);
+  });
+
+  loadStorage();
+  if(fields.length===0) addSampleField();
+  else renderAllFields();
+
+  setTimeout(()=>map.invalidateSize(),300);
+}
+
+function changeBasemap(type){
+  selectedBasemap = type;
+  if(baseLayer) map.removeLayer(baseLayer);
+  baseLayer = type==='street' ? streetLayer() : satelliteLayer();
+  baseLayer.addTo(map);
+  $('basemapSelect').value=type;
+  if(mapLibre && map3dReady) update3DBasemap();
+}
+
+function resetView(){
+  if(mapMode==='2d'){
+    map.setView(DEFAULT_CENTER,12);
+  }else if(mapLibre){
+    mapLibre.flyTo({center:[100.1177,14.4745],zoom:11,pitch:45,bearing:0});
+  }
+}
+function fitAllFields(){
+  if(drawnItems.getLayers().length===0){resetView();return;}
+  const bounds=drawnItems.getBounds();
+  if(bounds.isValid()) map.fitBounds(bounds.pad(.15));
+}
+function goToField(){
+  if(currentLayer){
+    map.fitBounds(currentLayer.getBounds().pad(.35));
+  }else{
+    showModal('ยังไม่ได้เลือกแปลง','กรุณาเลือกแปลงจากรายการ หรือวาดแปลงใหม่ก่อน');
+  }
+}
+
+/* -------------------------------------------------------
+   DRAW / EDIT
+------------------------------------------------------- */
+function startDraw(){
+  if(mapMode!=='2d') switchMapMode('2d');
+  new L.Draw.Polygon(map,{
+    allowIntersection:false,
+    showArea:true,
+    shapeOptions:{color:'#269E61',weight:3,fillColor:'#269E61',fillOpacity:.15}
+  }).enable();
+  $('drawButton').classList.add('selected');
+  setStatus('กำลังวาดแปลง · คลิกกำหนดจุดมุมบนแผนที่');
+}
+function startEdit(){
+  if(!currentLayer){
+    showModal('ยังไม่ได้เลือกแปลง','เลือกแปลงที่ต้องการแก้ไขก่อน');
+    return;
+  }
+  if(mapMode!=='2d') switchMapMode('2d');
+  const editor = new L.EditToolbar.Edit(map,{
+    featureGroup:drawnItems,
+    selectedPathOptions:{maintainColor:true}
+  });
+  editor.enable();
+  setStatus('โหมดแก้ไข · ลากจุดมุมเพื่อปรับขอบเขต แล้วกดบันทึกบนแผนที่');
+}
+function validateLayer(layer){
+  try{
+    const feature=layer.toGeoJSON();
+    const area=turf.area(feature);
+    if(area<=0) throw new Error('พื้นที่ต้องมากกว่า 0');
+    const kinks=turf.kinks(feature);
+    if(kinks.features.length>0){
+      showModal('ขอบเขตแปลงตัดกันเอง','รูปหลายเหลี่ยมมีเส้นขอบตัดกันเอง กรุณาวาดหรือแก้ไขให้เส้นขอบไม่ตัดกัน');
+      return false;
+    }
+    return true;
+  }catch(err){
+    showModal('ไม่สามารถใช้ขอบเขตนี้ได้',err.message || 'กรุณาตรวจสอบรูปทรงแปลง');
+    return false;
+  }
+}
+function selectLayer(layer){
+  if(currentLayer && currentLayer!==layer){
+    currentLayer.setStyle({color:'#269E61',weight:3,fillColor:'#269E61',fillOpacity:.15});
+  }
+  currentLayer=layer;
+  currentLayer.setStyle({color:'#187C49',weight:4,fillColor:'#269E61',fillOpacity:.23});
+  const field=getFieldByLayer(layer);
+  currentFieldId=field ? field.id : null;
+  if(field){
+    $('fieldName').value=field.name || '';
+    $('cropType').value=field.crop || 'ข้าว';
+    $('fieldDescription').value=field.description || '';
+    currentPlants=field.plants || [];
+    plantFeatures=currentPlants;
+    applyPlanInputs(field.plan);
+    updatePlantLayer();
+  }else{
+    currentPlants=[];
+    plantFeatures=[];
+  }
+  updateFieldMetrics();
+  updateCoordinates();
+  updatePlantResults();
+  updateFieldList();
+}
+function clearCurrentSelection(){
+  if(currentLayer) currentLayer.setStyle({color:'#269E61',weight:3,fillColor:'#269E61',fillOpacity:.15});
+  currentLayer=null;
+  currentFieldId=null;
+  $('fieldName').value='';
+  $('fieldDescription').value='';
+  currentPlants=[];
+  plantFeatures=[];
+  updatePlantLayer();
+  updateFieldMetrics();
+  updateCoordinates();
+  updatePlantResults();
+  updateFieldList();
+}
+function deleteCurrent(){
+  if(!currentLayer){
+    showModal('ยังไม่ได้เลือกแปลง','เลือกแปลงที่ต้องการลบก่อน');
+    return;
+  }
+  const field=getFieldByLayer(currentLayer);
+  drawnItems.removeLayer(currentLayer);
+  if(field) fields=fields.filter(f=>f.id!==field.id);
+  currentLayer=null;currentFieldId=null;currentPlants=[];plantFeatures=[];
+  saveStorage();
+  updateFieldList();updateFieldMetrics();updateCoordinates();updatePlantResults();
+  setStatus('ลบแปลงเรียบร้อยแล้ว');
+}
+function getFieldByLayer(layer){
+  return fields.find(f=>f._layer===layer) || null;
+}
+
+/* -------------------------------------------------------
+   AREA AND FIELD INFORMATION
+------------------------------------------------------- */
+function getAreaParts(areaM2){
+  return {
+    m2:areaM2,
+    rai:areaM2/1600,
+    ngan:Math.floor(areaM2/400),
+    wah:areaM2/4
+  };
+}
+function updateFieldMetrics(){
+  if(!currentLayer){
+    $('areaRai').innerHTML='— <span class="metric-unit">ไร่</span>';
+    $('areaDetail').textContent='วาดหรือเลือกแปลงเพื่อดูพื้นที่';
+    return;
+  }
+  const area=turf.area(currentLayer.toGeoJSON());
+  currentArea=area;
+  const p=getAreaParts(area);
+  $('areaRai').innerHTML=fmt(p.rai,3)+' <span class="metric-unit">ไร่</span>';
+  $('areaDetail').textContent=fmt(p.m2,1)+' m² · '+fmt(p.wah,1)+' ตารางวา';
+}
+function saveCurrentField(){
+  if(!currentLayer){
+    showModal('ยังไม่มีขอบเขตแปลง','กรุณาวาดแปลงบนแผนที่ก่อนบันทึก');
+    return;
+  }
+  if(!validateLayer(currentLayer)) return;
+
+  const name=$('fieldName').value.trim();
+  if(!name){
+    showModal('กรุณาระบุชื่อแปลง','ใส่ชื่อแปลงก่อนบันทึกข้อมูล');
+    $('fieldName').focus();
+    return;
+  }
+
+  let field=getFieldByLayer(currentLayer);
+  const feature=currentLayer.toGeoJSON();
+  if(!field){
+    field={
+      id:makeId(),
+      createdAt:new Date().toISOString(),
+      plants:[],
+      plan:null
+    };
+    fields.push(field);
+  }
+  field.name=name;
+  field.crop=$('cropType').value;
+  field.description=$('fieldDescription').value.trim();
+  field.geometry=feature.geometry;
+  field.area_m2=turf.area(feature);
+  field.updatedAt=new Date().toISOString();
+  currentFieldId=field.id;
+  currentPlants=field.plants || [];
+  plantFeatures=currentPlants;
+
+  saveStorage();
+  updateFieldList();
+  updateFieldMetrics();
+  updateCoordinates();
+  updatePlantResults();
+  setStep(3);
+  setStatus('บันทึกแปลงเรียบร้อยแล้ว');
+}
+
+/* -------------------------------------------------------
+   PLANTING SIMULATION
+   Generate a regular grid in Web Mercator meters,
+   rotate it by the selected angle, then test each point
+   against the buffered polygon.
+------------------------------------------------------- */
+function getProjectedPolygon(feature){
+  return turf.toMercator(feature);
+}
+function simulateGrid(feature,spacingX,spacingY,angleDeg,buffer){
+  const projected=getProjectedPolygon(feature);
+  const coords=projected.geometry.coordinates[0];
+  const angle=angleDeg*Math.PI/180;
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+
+  const rotated=coords.map(([x,y])=>[
+    x*cos+y*sin,
+    -x*sin+y*cos
+  ]);
+  const xs=rotated.map(p=>p[0]),ys=rotated.map(p=>p[1]);
+  const minX=Math.min(...xs),maxX=Math.max(...xs);
+  const minY=Math.min(...ys),maxY=Math.max(...ys);
+
+  const usable=turf.buffer(projected, -buffer, {units:'meters'});
+  if(!usable || !usable.geometry) return {plants:[],rows:0};
+
+  const plants=[];
+  const startX=Math.ceil(minX/spacingX)*spacingX;
+  const startY=Math.ceil(minY/spacingY)*spacingY;
+  const rowCount=Math.max(0,Math.floor((maxY-startY)/spacingY)+1);
+
+  for(let y=startY;y<=maxY;y+=spacingY){
+    for(let x=startX;x<=maxX;x+=spacingX){
+      const originalX=x*cos-y*sin;
+      const originalY=x*sin+y*cos;
+      const point=turf.point([originalX,originalY]);
+
+      if(turf.booleanPointInPolygon(point,usable)){
+        const wgs=turf.toWgs84(point);
+        plants.push({
+          type:'Feature',
+          geometry:wgs.geometry,
+          properties:{
+            plant_no:plants.length+1,
+            field_id:currentFieldId,
+            field_name:$('fieldName').value.trim()
+          }
+        });
+        if(plants.length>MAX_PLANTS){
+          return {plants,rows:rowCount,exceeded:true};
+        }
+      }
+    }
+  }
+  return {plants,rows:rowCount};
+}
+function simulatePlanting(){
+  if(!currentLayer){
+    showModal('ยังไม่ได้เลือกแปลง','กรุณาวาดหรือเลือกแปลง และบันทึกข้อมูลก่อนจำลองการปลูก');
+    return;
+  }
+  if(!getFieldByLayer(currentLayer)){
+    showModal('กรุณาบันทึกแปลงก่อน','กดปุ่ม “บันทึกข้อมูลแปลง” ก่อนเริ่มจำลองการปลูก');
+    return;
+  }
+
+  const sx=Number($('plantSpacing').value);
+  const sy=Number($('rowSpacing').value);
+  const buffer=Number($('edgeBuffer').value);
+  const angle=Number($('rowAngle').value);
+
+  if(!Number.isFinite(sx)||!Number.isFinite(sy)||sx<=0||sy<=0||!Number.isFinite(buffer)||buffer<0){
+    showModal('ค่าระยะปลูกไม่ถูกต้อง','กรุณากรอกระยะปลูกให้มากกว่า 0 และระยะเว้นขอบต้องไม่ติดลบ');
+    return;
+  }
+
+  const result=simulateGrid(
+    currentLayer.toGeoJSON(),
+    sx,sy,angle,buffer
+  );
+
+  if(result.exceeded || result.plants.length>MAX_PLANTS){
+    currentPlants=[];
+    plantFeatures=[];
+    updatePlantLayer();
+    updatePlantResults();
+    showModal('จำนวนจุดปลูกเกินขีดจำกัด',
+      'ระบบจำกัดการแสดงผลไม่เกิน '+MAX_PLANTS.toLocaleString()+' จุดต่อแปลง<br><br>กรุณาเพิ่มระยะปลูก หรือเลือกแปลงที่มีขนาดเล็กลง');
+    return;
+  }
+
+  currentPlants=result.plants;
+  plantFeatures=currentPlants;
+  currentRows=result.rows;
+
+  const field=getFieldByLayer(currentLayer);
+  field.plants=currentPlants;
+  field.plan={
+    spacing_x:sx,
+    spacing_y:sy,
+    row_angle:angle,
+    edge_buffer:buffer,
+    rows:currentRows,
+    plant_count:currentPlants.length,
+    seed_price:numberValue('seedPrice',50),
+    labor_cost:numberValue('plantCost',10),
+    tree_height:numberValue('treeHeight',5)
+  };
+  field.area_m2=turf.area(currentLayer.toGeoJSON());
+  field.geometry=currentLayer.toGeoJSON().geometry;
+  field.updatedAt=new Date().toISOString();
+
+  updatePlantLayer();
+  updatePlantResults();
+  saveStorage();
+  setStep(4);
+  setStatus('จำลองการปลูกแล้ว · '+currentPlants.length.toLocaleString()+' จุด');
+}
+function applyPlanInputs(plan){
+  if(!plan) return;
+  $('plantSpacing').value=plan.spacing_x ?? 8;
+  $('rowSpacing').value=plan.spacing_y ?? 8;
+  $('rowAngle').value=plan.row_angle ?? 0;
+  $('edgeBuffer').value=plan.edge_buffer ?? 2;
+  $('seedPrice').value=plan.seed_price ?? 50;
+  $('plantCost').value=plan.labor_cost ?? 10;
+  $('treeHeight').value=plan.tree_height ?? 5;
+  $('angleValue').textContent=($('rowAngle').value||0)+'°';
+}
+
+/* -------------------------------------------------------
+   PLANT MARKERS
+------------------------------------------------------- */
+let plantLayerGroup;
+function initPlantLayer(){
+  plantLayerGroup=L.layerGroup().addTo(map);
+}
+function updatePlantLayer(){
+  if(!plantLayerGroup) return;
+  plantLayerGroup.clearLayers();
+  currentPlants.forEach((f,i)=>{
+    const c=f.geometry.coordinates;
+    const marker=L.circleMarker([c[1],c[0]],{
+      radius:3.3,color:'#FFFFFF',weight:1,
+      fillColor:'#F4A261',fillOpacity:.95
+    });
+    marker.bindTooltip('จุดปลูก '+(i+1),{direction:'top'});
+    marker.addTo(plantLayerGroup);
+  });
+}
+function updatePlantResults(){
+  const count=currentPlants.length||0;
+  $('plantCount').innerHTML=fmt(count,0)+' <span class="metric-unit">ต้น</span>';
+  $('rowCount').textContent='จำนวนแถวโดยประมาณ: '+fmt(currentRows,0)+' แถว';
+
+  const seed=numberValue('seedPrice',50)*count;
+  const labor=numberValue('plantCost',10)*count;
+  $('seedTotal').textContent=money(seed);
+  $('laborTotal').textContent=money(labor);
+  $('budgetTotal').textContent=money(seed+labor);
+  updateSummary();
+}
+function updateSummary(){
+  const field=fields.find(f=>f.id===currentFieldId);
+  const area=field ? field.area_m2 || 0 : currentArea;
+  const plan=field?.plan || {};
+  const rows=[
+    ['ชื่อแปลง',field?.name || '—'],
+    ['ชนิดพืช',field?.crop || '—'],
+    ['พื้นที่',fmt(area,1)+' m²'],
+    ['พื้นที่ (ไร่)',fmt(area/1600,3)+' ไร่'],
+    ['ระยะระหว่างต้น',($('plantSpacing').value||'—')+' เมตร'],
+    ['ระยะระหว่างแถว',($('rowSpacing').value||'—')+' เมตร'],
+    ['ทิศทางแนวแถว',($('rowAngle').value||0)+'°'],
+    ['ระยะเว้นขอบ',($('edgeBuffer').value||0)+' เมตร'],
+    ['จำนวนต้น',fmt(currentPlants.length,0)+' ต้น'],
+    ['จำนวนแถว',fmt(currentRows,0)+' แถว'],
+    ['งบประมาณรวม',money(numberValue('seedPrice',50)*currentPlants.length+numberValue('plantCost',10)*currentPlants.length)]
+  ];
+  $('summaryRows').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+}
+
+/* -------------------------------------------------------
+   FIELD LIST AND COORDINATES
+------------------------------------------------------- */
+function updateFieldList(){
+  $('fieldCountLabel').textContent=fields.length+' แปลง';
+  if(fields.length===0){
+    $('fieldList').innerHTML='<div class="empty-state">ยังไม่มีแปลงที่บันทึก</div>';
+    return;
+  }
+  $('fieldList').innerHTML=fields.map(f=>`
+    <div class="field-item ${f.id===currentFieldId?'active':''}">
+      <div class="field-info" onclick="selectFieldById('${f.id}')" style="cursor:pointer;flex:1">
+        <strong>${escapeHTML(f.name || 'ไม่มีชื่อแปลง')}</strong>
+        <span>${escapeHTML(f.crop || 'ไม่ระบุ')} · ${fmt((f.area_m2||0)/1600,3)} ไร่</span>
+      </div>
+      <div class="field-actions">
+        <button title="ไปที่แปลง" onclick="zoomToField('${f.id}')"><i data-lucide="locate-fixed"></i></button>
+        <button title="แก้ไขข้อมูล" onclick="editFieldInfo('${f.id}')"><i data-lucide="pencil"></i></button>
+        <button title="ลบแปลง" onclick="deleteFieldById('${f.id}')"><i data-lucide="trash-2"></i></button>
+      </div>
+    </div>
+  `).join('');
+  lucide.createIcons();
+}
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,ch=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+function selectFieldById(id){
+  const field=fields.find(f=>f.id===id);
+  if(!field) return;
+  const layer=field._layer;
+  if(layer){
+    selectLayer(layer);
+    map.fitBounds(layer.getBounds().pad(.25));
+  }
+}
+function zoomToField(id){
+  selectFieldById(id);
+  switchTab('fieldsTab');
+}
+function editFieldInfo(id){
+  selectFieldById(id);
+  $('fieldName').focus();
+  setStatus('แก้ไขข้อมูลแปลง แล้วกดบันทึกข้อมูลแปลง');
+}
+function deleteFieldById(id){
+  const field=fields.find(f=>f.id===id);
+  if(!field) return;
+  if(!confirm('ต้องการลบแปลง “'+field.name+'” ใช่หรือไม่?')) return;
+  if(field._layer) drawnItems.removeLayer(field._layer);
+  fields=fields.filter(f=>f.id!==id);
+  if(currentFieldId===id){
+    currentLayer=null;currentFieldId=null;currentPlants=[];plantFeatures=[];
+    updatePlantLayer();updateFieldMetrics();updateCoordinates();updatePlantResults();
+  }
+  saveStorage();updateFieldList();
+  setStatus('ลบแปลงเรียบร้อยแล้ว');
+}
+function updateCoordinates(){
+  if(!currentLayer){
+    $('coordinateRows').innerHTML='<tr><td colspan="3" class="empty-state">เลือกแปลงเพื่อดูพิกัด</td></tr>';
+    return;
+  }
+  const coords=currentLayer.toGeoJSON().geometry.coordinates[0];
+  $('coordinateRows').innerHTML=coords.slice(0,-1).map((c,i)=>`
+    <tr><td>${i+1}</td><td>${c[1].toFixed(6)}</td><td>${c[0].toFixed(6)}</td></tr>
+  `).join('');
+}
+
+/* -------------------------------------------------------
+   SAMPLE FIELD
+------------------------------------------------------- */
+function addSampleField(){
+  const sample=turf.polygon([[
+    [100.1050,14.4810],
+    [100.1120,14.4810],
+    [100.1125,14.4760],
+    [100.1060,14.4755],
+    [100.1050,14.4810]
+  ]],{
+    field_id:'SAMPLE-001',
+    name:'แปลงตัวอย่าง',
+    crop:'ข้าว',
+    description:'ขอบเขตสมมุติสำหรับทดลองใช้งานระบบ',
+    is_sample:true
+  });
+  const layer=L.geoJSON(sample,{
+    style:{color:'#269E61',weight:3,fillColor:'#269E61',fillOpacity:.15}
+  }).getLayers()[0];
+  drawnItems.addLayer(layer);
+  const field={
+    id:'SAMPLE-001',
+    name:'แปลงตัวอย่าง',
+    crop:'ข้าว',
+    description:'ขอบเขตสมมุติสำหรับทดลองใช้งานระบบ',
+    geometry:sample.geometry,
+    area_m2:turf.area(sample),
+    plants:[],
+    plan:null,
+    is_sample:true,
+    createdAt:new Date().toISOString(),
+    updatedAt:new Date().toISOString(),
+    _layer:layer
+  };
+  fields.push(field);
+  selectLayer(layer);
+  saveStorage();
+  updateFieldList();
+  map.fitBounds(layer.getBounds().pad(.8));
+  setStatus('แสดงแปลงตัวอย่าง · ขอบเขตสมมุติ');
+}
+
+/* -------------------------------------------------------
+   LOCAL STORAGE
+------------------------------------------------------- */
+function saveStorage(){
+  try{
+    const clean=fields.map(f=>({
+      id:f.id,
+      name:f.name,
+      crop:f.crop,
+      description:f.description,
+      geometry:f.geometry,
+      area_m2:f.area_m2,
+      plants:f.plants || [],
+      plan:f.plan || null,
+      is_sample:!!f.is_sample,
+      createdAt:f.createdAt,
+      updatedAt:f.updatedAt
+    }));
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(clean));
+  }catch(err){
+    console.warn('ไม่สามารถบันทึกข้อมูลใน localStorage',err);
+    setStatus('บันทึกข้อมูลไม่สำเร็จ · พื้นที่จัดเก็บอาจเต็ม');
+  }
+}
+function loadStorage(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const data=JSON.parse(raw);
+    if(!Array.isArray(data)) return;
+    fields=data.map(f=>({...f,_layer:null}));
+  }catch(err){
+    console.warn(err);
+    fields=[];
+  }
+}
+function renderAllFields(){
+  fields.forEach(field=>{
+    try{
+      const feature=turf.feature(field.geometry);
+      const layer=L.geoJSON(feature,{
+        style:{color:'#269E61',weight:3,fillColor:'#269E61',fillOpacity:.15}
+      }).getLayers()[0];
+      field._layer=layer;
+      drawnItems.addLayer(layer);
+    }catch(err){console.warn('ข้ามแปลงที่ข้อมูลไม่สมบูรณ์',err);}
+  });
+  updateFieldList();
+  if(fields.length){
+    selectLayer(fields[0]._layer);
+    fitAllFields();
+  }
+}
+
+/* -------------------------------------------------------
+   PRESETS AND LIVE INPUTS
+------------------------------------------------------- */
+function setPreset(x,y,button){
+  $('plantSpacing').value=x;
+  $('rowSpacing').value=y;
+  document.querySelectorAll('.preset').forEach(b=>b.classList.remove('active'));
+  button.classList.add('active');
+  if(currentLayer && currentPlants.length) simulatePlanting();
+}
+$('rowAngle').addEventListener('input',()=>{
+  $('angleValue').textContent=$('rowAngle').value+'°';
+  if(currentLayer && currentPlants.length) simulatePlanting();
+});
+document.querySelectorAll('.plan-input').forEach(input=>{
+  input.addEventListener('change',()=>{
+    if(currentLayer && currentPlants.length) simulatePlanting();
+  });
+});
+document.querySelectorAll('.budget-input').forEach(input=>{
+  input.addEventListener('input',()=>{
+    safeNumberInput(input);
+    updatePlantResults();
+    const field=fields.find(f=>f.id===currentFieldId);
+    if(field && field.plan){
+      field.plan.seed_price=numberValue('seedPrice',50);
+      field.plan.labor_cost=numberValue('plantCost',10);
+      saveStorage();
+    }
+  });
+});
+$('treeHeight').addEventListener('change',()=>{
+  if(map3dReady) update3DScene();
+});
+
+/* -------------------------------------------------------
+   DATA TABS
+------------------------------------------------------- */
+function switchTab(tabId){
+  document.querySelectorAll('.data-tab').forEach(b=>{
+    b.classList.toggle('active',b.dataset.tab===tabId);
+  });
+  document.querySelectorAll('.tab-content').forEach(c=>{
+    c.classList.toggle('active',c.id===tabId);
+  });
+}
+document.querySelectorAll('.data-tab').forEach(button=>{
+  button.addEventListener('click',()=>switchTab(button.dataset.tab));
+});
+
+/* -------------------------------------------------------
+   IMPORT / EXPORT GEOJSON
+------------------------------------------------------- */
+$('geoImport').addEventListener('change',async e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  try{
+    const text=await file.text();
+    const json=JSON.parse(text);
+    const features=json.type==='FeatureCollection'?json.features:
+      json.type==='Feature'?[json]:[];
+    if(!features.length) throw new Error('ไม่พบ Feature ในไฟล์ GeoJSON');
+
+    let imported=0;
+    for(const feature of features){
+      if(!feature.geometry || !['Polygon','MultiPolygon'].includes(feature.geometry.type)) continue;
+      const poly=feature.geometry.type==='Polygon'
+        ? feature
+        : turf.polygon(feature.geometry.coordinates[0]);
+      if(turf.kinks(poly).features.length) continue;
+
+      const layer=L.geoJSON(feature,{
+        style:{color:'#269E61',weight:3,fillColor:'#269E61',fillOpacity:.15}
+      }).getLayers()[0];
+      if(!layer) continue;
+      drawnItems.addLayer(layer);
+      const props=feature.properties||{};
+      const id=String(props.field_id||props.id||makeId());
+      const field={
+        id,
+        name:props.name||props.field_name||'แปลงนำเข้า '+(imported+1),
+        crop:props.crop||props.crop_type||'ข้าว',
+        description:props.description||'นำเข้าจาก GeoJSON',
+        geometry:feature.geometry,
+        area_m2:turf.area(feature),
+        plants:[],
+        plan:null,
+        createdAt:new Date().toISOString(),
+        updatedAt:new Date().toISOString(),
+        _layer:layer
+      };
+      fields.push(field);
+      imported++;
+    }
+    saveStorage();updateFieldList();
+    if(imported){
+      const last=fields[fields.length-1];
+      selectLayer(last._layer);
+      map.fitBounds(last._layer.getBounds().pad(.3));
+      setStatus('นำเข้า GeoJSON แล้ว '+imported+' แปลง');
+      showModal('นำเข้าข้อมูลสำเร็จ','นำเข้าแปลงจำนวน '+imported+' แปลงเรียบร้อยแล้ว');
+    }else{
+      showModal('ไม่พบข้อมูลแปลงที่ใช้ได้','ไฟล์นี้ไม่มี Polygon ที่ระบบรองรับ หรือขอบเขตบางส่วนไม่ถูกต้อง');
+    }
+  }catch(err){
+    showModal('นำเข้าไฟล์ไม่สำเร็จ',escapeHTML(err.message));
+  }
+  e.target.value='';
+});
+
+function getExportFields(){
+  return {
+    type:'FeatureCollection',
+    name:'My Garden Planner Fields',
+    features:fields.map(f=>({
+      type:'Feature',
+      geometry:f.geometry,
+      properties:{
+        field_id:f.id,
+        name:f.name,
+        crop:f.crop,
+        description:f.description,
+        area_m2:f.area_m2,
+        area_rai:(f.area_m2||0)/1600,
+        plan:f.plan||null,
+        plant_count:(f.plants||[]).length,
+        is_sample:!!f.is_sample,
+        updated_at:f.updatedAt
+      }
+    }))
+  };
+}
+function exportFieldsGeoJSON(){
+  downloadFile(JSON.stringify(getExportFields(),null,2),'garden_fields.geojson','application/geo+json');
+}
+function getAllPlantFeatures(){
+  const out=[];
+  fields.forEach(f=>{
+    (f.plants||[]).forEach((p,i)=>{
+      out.push({
+        type:'Feature',
+        geometry:p.geometry,
+        properties:{
+          plant_id:f.id+'-P'+String(i+1).padStart(4,'0'),
+          field_id:f.id,
+          field_name:f.name,
+          crop:f.crop,
+          plant_no:i+1,
+          spacing_x:f.plan?.spacing_x||null,
+          spacing_y:f.plan?.spacing_y||null
+        }
+      });
+    });
+  });
+  return {type:'FeatureCollection',name:'Garden Planting Points',features:out};
+}
+function exportPlantsGeoJSON(){
+  downloadFile(JSON.stringify(getAllPlantFeatures(),null,2),'garden_plant_points.geojson','application/geo+json');
+}
+function exportCSV(){
+  const rows=[['field_id','field_name','crop','area_m2','area_rai','plant_count','rows','spacing_x_m','spacing_y_m','row_angle','edge_buffer_m','seed_price','labor_cost','budget_total']];
+  fields.forEach(f=>{
+    const p=f.plan||{};
+    const count=(f.plants||[]).length;
+    rows.push([
+      f.id,f.name,f.crop,f.area_m2,(f.area_m2||0)/1600,count,p.rows||0,
+      p.spacing_x||'',p.spacing_y||'',p.row_angle||0,p.edge_buffer||0,
+      p.seed_price||0,p.labor_cost||0,
+      count*((p.seed_price||0)+(p.labor_cost||0))
+    ]);
+  });
+  const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  downloadFile(csv,'garden_planning.csv','text/csv;charset=utf-8');
+}
+function exportExcel(){
+  if(typeof XLSX==='undefined'){
+    showModal('ไม่สามารถสร้าง Excel ได้','ไม่สามารถโหลด SheetJS ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต');
+    return;
+  }
+  const rows=fields.map(f=>{
+    const p=f.plan||{},count=(f.plants||[]).length;
+    return {
+      'รหัสแปลง':f.id,
+      'ชื่อแปลง':f.name,
+      'พืช':f.crop,
+      'พื้นที่ (m²)':f.area_m2,
+      'พื้นที่ (ไร่)':(f.area_m2||0)/1600,
+      'จำนวนต้น':count,
+      'จำนวนแถว':p.rows||0,
+      'ระหว่างต้น (m)':p.spacing_x||'',
+      'ระหว่างแถว (m)':p.spacing_y||'',
+      'มุมแนวแถว':p.row_angle||0,
+      'เว้นขอบ (m)':p.edge_buffer||0,
+      'ราคาต้นกล้า/ต้น':p.seed_price||0,
+      'ค่าปลูก/ต้น':p.labor_cost||0,
+      'งบรวม (บาท)':count*((p.seed_price||0)+(p.labor_cost||0))
+    };
+  });
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Garden Planner');
+  XLSX.writeFile(wb,'garden_planning.xlsx');
+}
+
+/* -------------------------------------------------------
+   3D VIEW — MAPLIBRE GL
+------------------------------------------------------- */
+function create3DStyle(){
+  const url=selectedBasemap==='street'
+    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'
+    : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+
+  return {
+    version:8,
+    sources:{
+      esri:{
+        type:'raster',
+        tiles:[url],
+        tileSize:256,
+        maxzoom:17,
+        attribution:'Tiles © Esri'
+      }
+    },
+    layers:[{
+      id:'esri-raster',
+      type:'raster',
+      source:'esri',
+      paint:{'raster-resampling':'linear'}
+    }]
+  };
+}
+function init3D(){
+  if(map3dReady) return true;
+  try{
+    if(!window.maplibregl || !window.WebGLRenderingContext) throw new Error('WebGL unavailable');
+    mapLibre=new maplibregl.Map({
+      container:'map3d',
+      style:create3DStyle(),
+      center:[DEFAULT_CENTER[1],DEFAULT_CENTER[0]],
+      zoom:12,
+      pitch:55,
+      bearing:-15,
+      maxZoom:20,
+      attributionControl:true
+    });
+    mapLibre.addControl(new maplibregl.NavigationControl(),'top-right');
+    mapLibre.on('load',()=>{
+      map3dReady=true;
+      update3DScene();
+    });
+    mapLibre.on('error',e=>console.warn('MapLibre:',e.error||e));
+    return true;
+  }catch(err){
+    console.warn(err);
+    return false;
+  }
+}
+function update3DBasemap(){
+  if(!mapLibre) return;
+  const style=create3DStyle();
+  mapLibre.setStyle(style);
+  mapLibre.once('style.load',update3DScene);
+}
+function update3DScene(){
+  if(!mapLibre || !map3dReady) return;
+  const fieldFeatures=fields.map(f=>({
+    type:'Feature',
+    geometry:f.geometry,
+    properties:{field_id:f.id,name:f.name}
+  }));
+  const polygonData={type:'FeatureCollection',features:fieldFeatures};
+  const plantData=getAllPlantFeatures();
+
+  if(mapLibre.getSource('garden-fields')){
+    mapLibre.getSource('garden-fields').setData(polygonData);
+  }else{
+    mapLibre.addSource('garden-fields',{type:'geojson',data:polygonData});
+    mapLibre.addLayer({
+      id:'garden-fields-fill',type:'fill',source:'garden-fields',
+      paint:{'fill-color':'#269E61','fill-opacity':.23}
+    });
+    mapLibre.addLayer({
+      id:'garden-fields-line',type:'line',source:'garden-fields',
+      paint:{'line-color':'#187C49','line-width':3}
+    });
+  }
+
+  if(mapLibre.getSource('garden-plants')){
+    mapLibre.getSource('garden-plants').setData(plantData);
+  }else{
+    mapLibre.addSource('garden-plants',{type:'geojson',data:plantData});
+    mapLibre.addLayer({
+      id:'garden-plants-circles',
+      type:'circle',
+      source:'garden-plants',
+      paint:{
+        'circle-radius':5,
+        'circle-color':'#F4A261',
+        'circle-stroke-color':'#FFFFFF',
+        'circle-stroke-width':1.2
+      }
+    });
+  }
+
+  const selected=fields.find(f=>f.id===currentFieldId);
+  if(selected){
+    const center=turf.center(turf.feature(selected.geometry)).geometry.coordinates;
+    mapLibre.flyTo({center,zoom:16,pitch:65,bearing:-20,duration:1000});
+  }
+}
+function switchMapMode(mode){
+  if(mode==='3d'){
+    $('map2d').style.display='none';
+    $('map3d').style.display='block';
+    $('mode2d').classList.remove('active');
+    $('mode3d').classList.add('active');
+    $('mapLabel').textContent='My Garden Planner · 3D';
+    mapMode='3d';
+    const ok=init3D();
+    if(!ok){
+      $('map3d').style.display='none';
+      $('map2d').style.display='block';
+      $('mode2d').classList.add('active');
+      $('mode3d').classList.remove('active');
+      mapMode='2d';
+      $('mapLabel').textContent='My Garden Planner · 2D';
+      showModal('ไม่สามารถเปิดมุมมอง 3D ได้','อุปกรณ์หรือเบราว์เซอร์อาจไม่รองรับ WebGL หรือไม่สามารถโหลดแผนที่ 3D ได้ คุณยังสามารถใช้งานแผนที่ 2D ได้ตามปกติ');
+      return;
+    }
+    setTimeout(()=>{
+      if(mapLibre) mapLibre.resize();
+      update3DScene();
+    },250);
+    setStatus('มุมมอง 3D · ต้นไม้และแปลงเป็นแบบจำลอง');
+  }else{
+    $('map3d').style.display='none';
+    $('map2d').style.display='block';
+    $('mode3d').classList.remove('active');
+    $('mode2d').classList.add('active');
+    $('mapLabel').textContent='My Garden Planner · 2D';
+    mapMode='2d';
+    setTimeout(()=>map.invalidateSize(),100);
+    setStatus('มุมมองแผนที่ 2D');
+  }
+}
+
+/* -------------------------------------------------------
+   HELP
+------------------------------------------------------- */
+function showHelp(){
+  showModal('วิธีใช้งาน My Garden Planner',`
+    <div class="steps">
+      <div class="step done"><span class="step-number">1</span> กด “วาดแปลงใหม่” แล้วคลิกกำหนดจุดมุมบนแผนที่</div>
+      <div class="step"><span class="step-number">2</span> กรอกชื่อแปลงและข้อมูลพืช แล้วกดบันทึก</div>
+      <div class="step"><span class="step-number">3</span> กำหนดระยะปลูกและกดจำลองการปลูก</div>
+      <div class="step"><span class="step-number">4</span> ดูจำนวนต้น จำนวนแถว และงบประมาณ</div>
+    </div>
+    <div class="notice warning" style="margin-top:14px">
+      ผลที่ได้เป็นการจำลองผังปลูกตามระยะที่กำหนด ไม่ใช่คำแนะนำระยะปลูกหรือการประเมินความเหมาะสมของพืช และยังไม่หักถนน บ่อน้ำ หรือสิ่งกีดขวางภายในแปลง
+    </div>
+  `);
+}
+
+/* -------------------------------------------------------
+   SEARCH
+------------------------------------------------------- */
+$('globalSearch').addEventListener('input',e=>{
+  const q=e.target.value.trim().toLowerCase();
+  if(!q) return;
+  const field=fields.find(f=>
+    (f.name||'').toLowerCase().includes(q) ||
+    (f.id||'').toLowerCase().includes(q) ||
+    (f.crop||'').toLowerCase().includes(q)
+  );
+  if(field) selectFieldById(field.id);
+});
+
+/* -------------------------------------------------------
+   START
+------------------------------------------------------- */
+document.addEventListener('DOMContentLoaded',()=>{
+  initMap();
+  initPlantLayer();
+  updateFieldList();
+  updatePlantResults();
+  setStep(1);
+});
+</script>
+</body>
+</html>

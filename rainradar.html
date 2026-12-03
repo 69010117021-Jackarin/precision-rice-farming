@@ -1,0 +1,2079 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WaterWatch Thailand | Rain Radar</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css">
+
+<style>
+:root{
+  --green:#269E61;
+  --green-dark:#187C49;
+  --green-soft:#E7F5EB;
+  --blue:#65B9DB;
+  --orange:#F4A261;
+  --purple:#A78BFA;
+  --text:#26372D;
+  --muted:#89968D;
+  --line:#E8EEE8;
+  --surface:#FFFFFF;
+  --content:#F0F4EF;
+  --shadow:0 12px 35px rgba(44,70,49,.08);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:'Inter',sans-serif;
+  background:#E9F0E9;
+  color:var(--text);
+  min-height:100vh;
+}
+
+button,input,select{font:inherit}
+button{cursor:pointer}
+
+.app-shell{
+  width:97vw;
+  min-height:94vh;
+  margin:3vh auto;
+  background:#fff;
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:27px;
+  box-shadow:0 18px 60px rgba(44,70,49,.10);
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+
+/* SIDEBAR */
+.sidebar{
+  position:absolute;
+  z-index:1000;
+  top:0;left:0;bottom:0;
+  width:72px;
+  background:rgba(255,255,255,.96);
+  border-right:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:19px 10px;
+  transition:width .25s ease;
+  overflow:hidden;
+}
+
+.sidebar:hover{
+  width:190px;
+  align-items:stretch;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:43px;
+  margin-bottom:29px;
+  padding-left:5px;
+  white-space:nowrap;
+}
+
+.brand-logo{
+  width:40px;height:40px;
+  min-width:40px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  color:white;
+  background:linear-gradient(145deg,#39B978,#187C49);
+  box-shadow:0 5px 13px rgba(38,158,97,.22);
+}
+
+.brand-name{
+  font-size:13px;
+  font-weight:700;
+  opacity:0;
+  transition:opacity .2s;
+}
+
+.sidebar:hover .brand-name{opacity:1}
+
+.nav-menu{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  width:100%;
+}
+
+.nav-link{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  height:43px;
+  min-width:0;
+  padding:0 10px;
+  color:#829087;
+  border-radius:12px;
+  text-decoration:none;
+  white-space:nowrap;
+  transition:.2s;
+}
+
+.nav-link:hover{
+  background:#F0F7F1;
+  color:var(--green);
+}
+
+.nav-link.active{
+  color:var(--green-dark);
+  background:#E8F5EC;
+  font-weight:700;
+}
+
+.nav-link .nav-icon{
+  width:22px;height:22px;
+  min-width:22px;
+  display:grid;
+  place-items:center;
+}
+
+.nav-label{
+  font-size:12px;
+  opacity:0;
+  transition:opacity .2s;
+}
+
+.sidebar:hover .nav-label{opacity:1}
+
+.sidebar-bottom{
+  margin-top:auto;
+  width:100%;
+}
+
+/* MAIN */
+.main-area{
+  margin-left:72px;
+  width:calc(100% - 72px);
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+}
+
+.topbar{
+  height:68px;
+  min-height:68px;
+  padding:0 27px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid var(--line);
+  background:rgba(255,255,255,.85);
+}
+
+.topbar-left{
+  display:flex;
+  align-items:center;
+  gap:13px;
+}
+
+.page-heading{font-size:16px;font-weight:700}
+.page-subheading{font-size:10px;color:var(--muted);margin-top:1px}
+
+.topbar-right{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.live-status{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  border:1px solid #DDEFE2;
+  color:var(--green-dark);
+  background:#F0F9F2;
+  padding:6px 11px;
+  border-radius:30px;
+  font-size:10px;
+}
+
+.live-dot{
+  width:7px;height:7px;
+  background:#32B56D;
+  border-radius:50%;
+  box-shadow:0 0 0 4px rgba(50,181,109,.12);
+}
+
+.clock{
+  color:var(--muted);
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+}
+
+.content{
+  padding:22px 25px 28px;
+  background:var(--content);
+  flex:1;
+}
+
+/* ICONS */
+.svg-icon{
+  width:20px;
+  height:20px;
+  display:inline-block;
+  flex-shrink:0;
+  vertical-align:middle;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.brand-logo .svg-icon{width:23px;height:23px}
+
+/* PAGE INTRO */
+.page-intro{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:15px;
+  margin-bottom:17px;
+}
+
+.eyebrow{
+  color:var(--green);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.7px;
+  margin-bottom:3px;
+}
+
+.intro-title{
+  font-size:21px;
+  font-weight:700;
+  letter-spacing:-.4px;
+}
+
+.intro-description{
+  color:var(--muted);
+  font-size:11px;
+  margin-top:3px;
+}
+
+.refresh-btn{
+  border:1px solid #DDE9DF;
+  background:#fff;
+  color:var(--green-dark);
+  padding:9px 13px;
+  border-radius:11px;
+  font-size:11px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  transition:.2s;
+}
+
+.refresh-btn:hover{background:#EAF6ED}
+.refresh-btn:disabled{opacity:.5;cursor:wait}
+
+/* KPI */
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:13px;
+  margin-bottom:17px;
+}
+
+.kpi-card{
+  background:#fff;
+  border:1px solid rgba(225,235,226,.8);
+  border-radius:16px;
+  padding:14px 15px;
+  box-shadow:0 4px 14px rgba(44,70,49,.035);
+  min-width:0;
+}
+
+.kpi-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+
+.kpi-label{color:var(--muted);font-size:10px}
+
+.kpi-icon{
+  width:31px;height:31px;
+  display:grid;
+  place-items:center;
+  border-radius:10px;
+}
+
+.kpi-icon.green{background:#E7F5EB;color:var(--green)}
+.kpi-icon.blue{background:#E8F5FA;color:#399DC5}
+.kpi-icon.orange{background:#FFF2E7;color:#E99443}
+.kpi-icon.purple{background:#F1EDFF;color:#9674E8}
+
+.kpi-value{
+  font-size:25px;
+  font-weight:700;
+  margin-top:8px;
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+}
+
+.kpi-unit{
+  font-size:10px;
+  color:var(--muted);
+  font-weight:400;
+  margin-left:3px;
+}
+
+.kpi-foot{color:var(--muted);font-size:9px;margin-top:4px}
+
+/* WORKSPACE */
+.workspace{
+  display:grid;
+  grid-template-columns:245px minmax(0,1fr) 265px;
+  gap:13px;
+  align-items:stretch;
+}
+
+.panel{
+  background:#fff;
+  border:1px solid rgba(225,235,226,.85);
+  border-radius:16px;
+  box-shadow:0 4px 14px rgba(44,70,49,.035);
+  min-width:0;
+  overflow:hidden;
+}
+
+.panel-header{
+  padding:14px 15px 11px;
+  border-bottom:1px solid #EFF2EF;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+
+.panel-title{
+  font-size:12px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.panel-body{padding:13px 14px}
+
+/* LEFT PANEL */
+.data-tabs{
+  display:flex;
+  gap:5px;
+  padding:10px 12px 0;
+}
+
+.data-tab{
+  flex:1;
+  border:0;
+  border-radius:8px;
+  padding:7px 3px;
+  font-size:10px;
+  background:#F3F6F3;
+  color:#87938A;
+}
+
+.data-tab.active{
+  background:#E7F5EB;
+  color:var(--green-dark);
+  font-weight:700;
+}
+
+.filter-label{
+  display:block;
+  font-size:10px;
+  color:#65736A;
+  margin-bottom:6px;
+}
+
+.filter-group{margin-bottom:13px}
+
+.filter-select,.filter-input{
+  width:100%;
+  border:1px solid #E5ECE6;
+  border-radius:9px;
+  background:#FAFCFA;
+  padding:8px 9px;
+  font-size:10px;
+  color:var(--text);
+  outline:none;
+}
+
+.filter-select:focus,.filter-input:focus{
+  border-color:#9BD4AD;
+  box-shadow:0 0 0 3px rgba(38,158,97,.08);
+}
+
+.filter-actions{display:flex;gap:7px}
+
+.small-btn{
+  border:1px solid #E3EBE4;
+  background:white;
+  border-radius:8px;
+  padding:7px 10px;
+  font-size:10px;
+  color:#65736A;
+}
+
+.small-btn.primary{
+  background:var(--green);
+  color:#fff;
+  border-color:var(--green);
+}
+
+.station-list{
+  max-height:365px;
+  overflow:auto;
+  border-top:1px solid #EFF2EF;
+}
+
+.station-item{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:10px 12px;
+  border-bottom:1px solid #F1F4F1;
+  cursor:pointer;
+  transition:.15s;
+}
+
+.station-item:hover{background:#F5FAF5}
+.station-item.selected{background:#EAF6ED}
+
+.station-dot{
+  width:9px;height:9px;
+  border-radius:50%;
+  flex-shrink:0;
+}
+
+.station-main{min-width:0;flex:1}
+
+.station-name{
+  font-size:10px;
+  font-weight:600;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+
+.station-province{font-size:9px;color:var(--muted);margin-top:2px}
+
+.station-value{
+  font-size:10px;
+  font-weight:700;
+  text-align:right;
+  white-space:nowrap;
+}
+
+.station-unit{color:var(--muted);font-size:8px;font-weight:400}
+
+/* MAP */
+.map-panel{display:flex;flex-direction:column;min-height:570px}
+
+.map-toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:10px 12px;
+  border-bottom:1px solid #EFF2EF;
+  flex-wrap:wrap;
+}
+
+.map-toolbar-left,.map-toolbar-right{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+
+.map-tool{
+  border:1px solid #E6ECE7;
+  border-radius:8px;
+  background:#fff;
+  color:#66746A;
+  padding:6px 9px;
+  font-size:9px;
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+
+.map-tool.active{
+  background:#EAF6ED;
+  border-color:#CBE8D2;
+  color:var(--green-dark);
+}
+
+.map-container{position:relative;flex:1;min-height:500px}
+
+#map{
+  width:100%;
+  height:100%;
+  min-height:500px;
+  background:#E8EEE8;
+  z-index:1;
+}
+
+.map-legend{
+  position:absolute;
+  bottom:15px;
+  left:12px;
+  z-index:500;
+  background:rgba(255,255,255,.95);
+  border:1px solid #E5ECE6;
+  border-radius:11px;
+  padding:10px 12px;
+  box-shadow:0 4px 15px rgba(0,0,0,.08);
+  font-size:9px;
+  min-width:125px;
+}
+
+.legend-title{font-weight:700;margin-bottom:7px}
+
+.legend-row{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-top:5px;
+  color:#647168;
+}
+
+.legend-dot{width:8px;height:8px;border-radius:50%}
+
+.map-info{
+  position:absolute;
+  z-index:500;
+  top:12px;
+  left:12px;
+  background:rgba(255,255,255,.95);
+  padding:8px 11px;
+  border-radius:9px;
+  font-size:9px;
+  color:#647168;
+  box-shadow:0 3px 12px rgba(0,0,0,.06);
+}
+
+.leaflet-control-attribution{font-size:8px!important}
+
+/* RIGHT PANEL */
+.detail-empty{
+  text-align:center;
+  padding:35px 12px;
+  color:var(--muted);
+  font-size:10px;
+}
+
+.detail-empty .empty-icon{
+  width:48px;height:48px;
+  border-radius:16px;
+  background:#F0F6F1;
+  color:#8EAA95;
+  display:grid;
+  place-items:center;
+  margin:0 auto 12px;
+}
+
+.detail-name{font-size:13px;font-weight:700;line-height:1.6}
+.detail-location{color:var(--muted);font-size:10px;margin-top:2px}
+
+.detail-status{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  border-radius:20px;
+  padding:5px 9px;
+  margin-top:9px;
+  font-size:9px;
+  font-weight:600;
+}
+
+.status-normal{background:#E9F7ED;color:#26834C}
+.status-warning{background:#FFF4E7;color:#D78A34}
+.status-danger{background:#FDECEC;color:#D64F4F}
+.status-unknown{background:#F1F3F1;color:#7C8980}
+
+.detail-metric{
+  border:1px solid #EDF1ED;
+  border-radius:11px;
+  padding:11px;
+  margin-top:12px;
+}
+
+.metric-label{color:var(--muted);font-size:9px}
+.metric-number{font-size:24px;font-weight:700;margin-top:3px}
+.metric-number small{font-size:10px;color:var(--muted);font-weight:400}
+
+.detail-row{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px 0;
+  border-bottom:1px solid #F0F3F0;
+  font-size:9px;
+}
+
+.detail-row span:first-child{color:var(--muted)}
+.detail-row span:last-child{font-weight:600;text-align:right}
+
+.detail-section-title{font-size:10px;font-weight:700;margin:14px 0 4px}
+
+/* RADAR TIMELINE */
+.radar-panel{
+  margin-top:14px;
+  padding:13px 15px;
+  background:#fff;
+  border:1px solid rgba(225,235,226,.85);
+  border-radius:15px;
+  box-shadow:0 4px 14px rgba(44,70,49,.035);
+}
+
+.radar-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:12px;
+}
+
+.radar-title{
+  font-size:11px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.radar-actions{display:flex;align-items:center;gap:6px}
+
+.radar-btn{
+  border:1px solid #E4ECE5;
+  background:#fff;
+  color:#647168;
+  border-radius:8px;
+  padding:6px 9px;
+  font-size:9px;
+}
+
+.radar-btn.active{
+  background:#E8F5EC;
+  color:var(--green-dark);
+  border-color:#CDE8D4;
+}
+
+.timeline{display:flex;align-items:center;gap:10px}
+.timeline input{flex:1;accent-color:var(--green)}
+
+.timeline-time{
+  color:var(--muted);
+  font-size:9px;
+  min-width:120px;
+  text-align:right;
+}
+
+.radar-note{color:var(--muted);font-size:9px;margin-top:8px}
+
+/* FOOTER */
+.status-footer{
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:13px;
+  color:var(--muted);
+  font-size:9px;
+}
+
+/* STATES */
+.loading-text,.empty-text,.error-text{
+  padding:20px 10px;
+  text-align:center;
+  color:var(--muted);
+  font-size:10px;
+}
+
+.error-text{color:#C75B5B}
+
+.spin{animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.hidden{display:none!important}
+
+/* MAP MARKERS */
+.station-marker{
+  width:13px;height:13px;
+  border-radius:50%;
+  border:2px solid #fff;
+  box-shadow:0 1px 5px rgba(0,0,0,.35);
+}
+
+.station-marker.selected{
+  width:18px;height:18px;
+  border:3px solid white;
+  box-shadow:0 0 0 4px rgba(38,158,97,.25),0 2px 8px rgba(0,0,0,.35);
+}
+
+/* RESPONSIVE */
+@media(max-width:1200px){
+  .workspace{grid-template-columns:220px minmax(0,1fr)}
+  .right-panel{grid-column:1/-1}
+  .right-panel .panel-body{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:0 18px;
+  }
+  .right-panel .panel-header{grid-column:1/-1}
+  .map-panel{min-height:550px}
+}
+
+@media(max-width:850px){
+  .app-shell{
+    width:100%;
+    min-height:100vh;
+    margin:0;
+    border-radius:0;
+  }
+  .content{padding:17px}
+  .workspace{grid-template-columns:1fr}
+  .map-panel{grid-row:1;min-height:500px}
+  .left-panel{grid-row:2}
+  .right-panel{grid-row:3}
+  .station-list{max-height:240px}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .map-container,#map{min-height:440px}
+}
+
+@media(max-width:600px){
+  .sidebar{display:none}
+  .main-area{margin-left:0;width:100%}
+  .topbar{padding:0 15px}
+  .content{padding:13px}
+  .intro-title{font-size:17px}
+  .page-intro{align-items:flex-start}
+  .clock{display:none}
+  .kpi-card{padding:11px}
+  .kpi-value{font-size:21px}
+  .map-container,#map{min-height:390px}
+  .right-panel .panel-body{display:block}
+  .radar-head{align-items:flex-start;flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo" id="brandIcon"></div>
+      <div class="brand-name">WaterWatch<br>Thailand</div>
+    </div>
+
+    <nav class="nav-menu">
+      <a class="nav-link" href="home.html" title="Home">
+        <span class="nav-icon" data-icon="home"></span>
+        <span class="nav-label">Home</span>
+      </a>
+
+      <a class="nav-link" href="map.html" title="Map">
+        <span class="nav-icon" data-icon="map"></span>
+        <span class="nav-label">Map View</span>
+      </a>
+
+      <a class="nav-link" href="dashboard.html" title="Dashboard">
+        <span class="nav-icon" data-icon="layout-dashboard"></span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+
+      <a class="nav-link" href="drawtool.html" title="Draw Tools">
+        <span class="nav-icon" data-icon="pencil-ruler"></span>
+        <span class="nav-label">Draw Tools</span>
+      </a>
+
+      <a class="nav-link active" href="rainradar.html" title="Rain Radar">
+        <span class="nav-icon" data-icon="cloud-rain"></span>
+        <span class="nav-label">Rain Radar</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <a class="nav-link" href="#" title="Settings">
+        <span class="nav-icon" data-icon="settings"></span>
+        <span class="nav-label">Settings</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-area">
+
+    <header class="topbar">
+      <div class="topbar-left">
+        <div>
+          <div class="page-heading">WaterWatch Thailand</div>
+          <div class="page-subheading">Rainfall & Water Situation Monitoring</div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="live-status">
+          <span class="live-dot"></span>
+          <span id="connectionText">Connecting to data...</span>
+        </div>
+        <div class="clock" id="clock">--:--:--</div>
+      </div>
+    </header>
+
+    <section class="content">
+
+      <!-- INTRO -->
+      <div class="page-intro">
+        <div>
+          <div class="eyebrow">ENVIRONMENTAL MONITORING</div>
+          <div class="intro-title">Rainfall & Water Situation</div>
+          <div class="intro-description">Monitor rainfall, water levels, and dam conditions across Thailand.</div>
+        </div>
+
+        <button class="refresh-btn" id="refreshBtn">
+          <span data-icon="refresh-cw"></span>
+          <span>Refresh Data</span>
+        </button>
+      </div>
+
+      <!-- KPI -->
+      <div class="kpi-grid">
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-label">Rainfall Monitoring Stations</div>
+            <div class="kpi-icon green"><span data-icon="cloud-rain"></span></div>
+          </div>
+          <div class="kpi-value" id="rainKpi">—</div>
+          <div class="kpi-foot">Stations with available data</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-label">Water Level Stations</div>
+            <div class="kpi-icon blue"><span data-icon="waves"></span></div>
+          </div>
+          <div class="kpi-value" id="waterKpi">—</div>
+          <div class="kpi-foot">Stations with available data</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-label">Dams with Available Data</div>
+            <div class="kpi-icon orange"><span data-icon="database"></span></div>
+          </div>
+          <div class="kpi-value" id="damKpi">—</div>
+          <div class="kpi-foot">Available dam records</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <div class="kpi-label">Maximum Accumulated Rainfall</div>
+            <div class="kpi-icon purple"><span data-icon="cloud-lightning"></span></div>
+          </div>
+          <div class="kpi-value" id="maxRainKpi">— <span class="kpi-unit">mm</span></div>
+          <div class="kpi-foot">24-hour accumulated rainfall</div>
+        </div>
+
+      </div>
+
+      <!-- WORKSPACE -->
+      <div class="workspace">
+
+        <!-- LEFT PANEL -->
+        <section class="panel left-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span data-icon="sliders-horizontal"></span>
+              Data Filters
+            </div>
+            <span style="font-size:9px;color:#89968D" id="recordCount">0 records</span>
+          </div>
+
+          <div class="data-tabs">
+            <button class="data-tab active" data-type="rain">Rainfall</button>
+            <button class="data-tab" data-type="water">Water Level</button>
+            <button class="data-tab" data-type="dam">Dams</button>
+          </div>
+
+          <div class="panel-body">
+
+            <div class="filter-group">
+              <label class="filter-label">Search Station / Province</label>
+              <input class="filter-input" id="searchInput" placeholder="Enter station or province name...">
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Province</label>
+              <select class="filter-select" id="provinceFilter">
+                <option value="">All Provinces</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label">Sort By</label>
+              <select class="filter-select" id="sortFilter">
+                <option value="desc">Highest to Lowest</option>
+                <option value="asc">Lowest to Highest</option>
+                <option value="name">Station Name A–Z</option>
+              </select>
+            </div>
+
+            <div class="filter-actions">
+              <button class="small-btn primary" id="applyFilter">Apply Filters</button>
+              <button class="small-btn" id="resetFilter">Reset</button>
+            </div>
+
+          </div>
+
+          <div class="panel-header">
+            <div class="panel-title">
+              <span data-icon="list"></span>
+              Station List
+            </div>
+          </div>
+
+          <div class="station-list" id="stationList">
+            <div class="loading-text">Loading data...</div>
+          </div>
+        </section>
+
+        <!-- MAP -->
+        <section class="panel map-panel">
+
+          <div class="map-toolbar">
+            <div class="map-toolbar-left">
+              <button class="map-tool active" id="baseDarkBtn">Dark Gray</button>
+              <button class="map-tool" id="baseSatelliteBtn">Satellite</button>
+            </div>
+
+            <div class="map-toolbar-right">
+              <button class="map-tool" id="radarToggleBtn">
+                <span data-icon="cloud-rain"></span>
+                Radar
+              </button>
+              <button class="map-tool" id="drawAreaBtn">
+                <span data-icon="pentagon"></span>
+                Draw Area
+              </button>
+              <button class="map-tool" id="clearAreaBtn">
+                <span data-icon="x"></span>
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div class="map-container">
+            <div id="map"></div>
+
+            <div class="map-info" id="mapInfo">
+              <span data-icon="map-pin"></span>
+              Thailand
+            </div>
+
+            <div class="map-legend">
+              <div class="legend-title">Map Legend</div>
+              <div class="legend-row">
+                <span class="legend-dot" style="background:#36B879"></span>
+                Normal
+              </div>
+              <div class="legend-row">
+                <span class="legend-dot" style="background:#F2A64A"></span>
+                Warning
+              </div>
+              <div class="legend-row">
+                <span class="legend-dot" style="background:#E45D5D"></span>
+                Critical
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT PANEL -->
+        <section class="panel right-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span data-icon="info"></span>
+              Station Details
+            </div>
+          </div>
+
+          <div class="panel-body" id="detailPanel">
+            <div class="detail-empty">
+              <div class="empty-icon"><span data-icon="map-pin"></span></div>
+              <div style="font-weight:600;color:#65736A">No Station Selected</div>
+              <div style="margin-top:5px">Select a station from the map or station list.</div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RADAR TIMELINE -->
+      <section class="radar-panel">
+        <div class="radar-head">
+          <div class="radar-title">
+            <span data-icon="radar"></span>
+            Rain Radar Timeline
+          </div>
+
+          <div class="radar-actions">
+            <button class="radar-btn" id="radarLatestBtn">Latest</button>
+            <button class="radar-btn" id="radarPlayBtn">
+              <span data-icon="play"></span>
+              Play
+            </button>
+            <button class="radar-btn" id="radarPauseBtn">
+              <span data-icon="pause"></span>
+              Pause
+            </button>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <input type="range" id="radarRange" min="0" max="0" value="0">
+          <div class="timeline-time" id="radarTime">No radar data</div>
+        </div>
+
+        <div class="radar-note" id="radarStatus">
+          Radar data source: RainViewer
+        </div>
+      </section>
+
+      <div class="status-footer">
+        <span id="lastUpdated">Last Updated: —</span>
+        <span>Data Source: ThaiWater API · RainViewer</span>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+
+<script>
+/* =========================================================
+   EMBEDDED SVG ICON SYSTEM
+========================================================= */
+
+const ICONS = {
+  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+  'layout-dashboard':'<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="11" width="7" height="10" rx="1"/><rect x="3" y="14" width="8" height="7" rx="1"/>',
+  'pencil-ruler':'<path d="m3 21 3-1 12-12-3-3L3 17z"/><path d="m14 6 3 3M5 15l3 3M16 3l5 5M3 3l6 6"/>',
+  'cloud-rain':'<path d="M20 16.2A4.5 4.5 0 0 0 18 7.5h-1.3A6 6 0 1 0 5 15.5"/><path d="m8 17-1 3M13 17l-1 3M18 17l-1 3"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2z"/>',
+  'refresh-cw':'<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/>',
+  waves:'<path d="M2 7c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/><path d="M2 13c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/><path d="M2 19c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/>',
+  database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  'cloud-lightning':'<path d="M20 15.5A4.5 4.5 0 0 0 18 7h-1.3A6 6 0 1 0 5 15"/><path d="m13 12-3 5h4l-3 5"/>',
+  'sliders-horizontal':'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 8h4M18 16h4"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+  'map-pin':'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  pentagon:'<path d="m12 2 9 7-3.5 11h-11L3 9z"/>',
+  x:'<path d="m18 6-12 12M6 6l12 12"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  radar:'<circle cx="12" cy="12" r="9"/><path d="M12 12 18.5 5.5M12 3v2M21 12h-2M12 21v-2M3 12h2"/><path d="M12 12a4 4 0 0 1 4-4"/>',
+  play:'<path d="m8 5 12 7-12 7z"/>',
+  pause:'<path d="M8 5h3v14H8zM15 5h3v14h-3z"/>'
+};
+
+function icon(name,size=20){
+  const path=ICONS[name]||'<circle cx="12" cy="12" r="8"/>';
+  return `<svg class="svg-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+}
+
+function renderIcons(){
+  document.querySelectorAll('[data-icon]').forEach(el=>{
+    const name=el.getAttribute('data-icon');
+    el.innerHTML=icon(name);
+  });
+}
+
+document.getElementById('brandIcon').innerHTML=icon('waves',23);
+renderIcons();
+
+/* =========================================================
+   STATE
+========================================================= */
+
+const API_BASE='https://minilab-thaiwater.vercel.app/api/thaiwater';
+
+const state={
+  type:'rain',
+  rain:[],
+  water:[],
+  dam:[],
+  filtered:[],
+  selected:null,
+  map:null,
+  markers:[],
+  baseLayers:{},
+  radarLayer:null,
+  radarFrames:[],
+  radarIndex:0,
+  radarTimer:null,
+  radarPlaying:false,
+  drawnLayer:null,
+  drawControl:null,
+  drawing:false,
+  loading:false,
+  errors:{}
+};
+
+const $=id=>document.getElementById(id);
+
+function numberValue(value){
+  if(value===null||value===undefined||value==='')return null;
+  const n=Number(value);
+  return Number.isFinite(n)?n:null;
+}
+
+function thaiDate(value){
+  if(!value)return 'Not specified';
+  const d=new Date(value);
+  if(Number.isNaN(d.getTime()))return String(value);
+  return d.toLocaleString('en-GB',{
+    dateStyle:'medium',
+    timeStyle:'short'
+  });
+}
+
+function escapeHTML(value){
+  return String(value??'').replace(/[&<>"']/g,char=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#039;'
+  })[char]);
+}
+
+function getThaiName(obj){
+  if(!obj)return '';
+  if(typeof obj==='string')return obj;
+  return obj.en||obj.th||obj.name||'';
+}
+
+function getStationName(item){
+  return getThaiName(item?.station?.tele_station_name)
+    ||getThaiName(item?.dam?.dam_name)
+    ||item?.station_name
+    ||item?.name
+    ||'Unnamed Station';
+}
+
+function getProvince(item){
+  return getThaiName(item?.geocode?.province_name)
+    ||item?.province_name
+    ||item?.province
+    ||'Unknown Province';
+}
+
+function getLat(item){
+  return numberValue(
+    item?.station?.tele_station_lat??
+    item?.dam?.dam_lat??
+    item?.lat??
+    item?.latitude
+  );
+}
+
+function getLng(item){
+  return numberValue(
+    item?.station?.tele_station_long??
+    item?.dam?.dam_long??
+    item?.lng??
+    item?.longitude
+  );
+}
+
+function getRainValue(item){
+  return numberValue(item?.rain_24h??item?.rainfall_24h??item?.rainfall);
+}
+
+function getWaterValue(item){
+  return numberValue(item?.waterlevel_msl??item?.water_level);
+}
+
+function getDamValue(item){
+  return numberValue(item?.dam_storage_percent??item?.storage_percent);
+}
+
+function getValue(item,type=state.type){
+  if(type==='rain')return getRainValue(item);
+  if(type==='water')return getWaterValue(item);
+  return getDamValue(item);
+}
+
+function getDate(item,type=state.type){
+  if(type==='rain')return item?.rainfall_datetime||item?.datetime||'';
+  if(type==='water')return item?.waterlevel_datetime||item?.datetime||'';
+  return item?.dam_date||item?.datetime||'';
+}
+
+function getCoordinates(item){
+  const lat=getLat(item);
+  const lng=getLng(item);
+  if(lat===null||lng===null)return null;
+  if(lat < -90||lat > 90||lng < -180||lng > 180)return null;
+  return [lat,lng];
+}
+
+/* =========================================================
+   API
+========================================================= */
+
+async function fetchJSON(url){
+  const response=await fetch(url,{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  return await response.json();
+}
+
+function normalizeRain(json){
+  if(Array.isArray(json?.data))return json.data;
+  if(Array.isArray(json?.data?.data))return json.data.data;
+  return [];
+}
+
+function normalizeWater(json){
+  if(Array.isArray(json?.waterlevel_data?.data))return json.waterlevel_data.data;
+  if(Array.isArray(json?.data?.waterlevel_data?.data))return json.data.waterlevel_data.data;
+  if(Array.isArray(json?.data))return json.data;
+  return [];
+}
+
+function normalizeDam(json){
+  if(Array.isArray(json?.data?.dam_daily))return json.data.dam_daily;
+  if(Array.isArray(json?.dam_daily))return json.dam_daily;
+  if(Array.isArray(json?.data))return json.data;
+  return [];
+}
+
+async function loadRain(){
+  try{
+    const json=await fetchJSON(API_BASE+'?type=rain');
+    state.rain=normalizeRain(json);
+    state.errors.rain=null;
+  }catch(error){
+    state.rain=[];
+    state.errors.rain=error.message;
+    console.error('Rain API:',error);
+  }
+}
+
+async function loadWater(){
+  try{
+    const json=await fetchJSON(API_BASE+'?type=water');
+    state.water=normalizeWater(json);
+    state.errors.water=null;
+  }catch(error){
+    state.water=[];
+    state.errors.water=error.message;
+    console.error('Water API:',error);
+  }
+}
+
+async function loadDam(){
+  try{
+    const json=await fetchJSON(API_BASE+'?type=dam');
+    state.dam=normalizeDam(json);
+    state.errors.dam=null;
+  }catch(error){
+    state.dam=[];
+    state.errors.dam=error.message;
+    console.error('Dam API:',error);
+  }
+}
+
+async function loadAllData(){
+  if(state.loading)return;
+  state.loading=true;
+  $('refreshBtn').disabled=true;
+  $('refreshBtn').innerHTML=icon('refresh-cw')+' Updating...';
+
+  await Promise.allSettled([
+    loadRain(),
+    loadWater(),
+    loadDam()
+  ]);
+
+  updateKPIs();
+  populateProvinces();
+  applyFilters();
+
+  const success=Object.values(state.errors).filter(v=>v===null).length;
+  $('connectionText').textContent=success>0?'Data Connected':'Connection Failed';
+
+  $('lastUpdated').textContent='Last Updated: '+new Date().toLocaleString('en-GB');
+
+  state.loading=false;
+  $('refreshBtn').disabled=false;
+  $('refreshBtn').innerHTML=icon('refresh-cw')+' Refresh Data';
+}
+
+/* =========================================================
+   DATA SELECTION
+========================================================= */
+
+function getCurrentData(){
+  if(state.type==='rain')return state.rain;
+  if(state.type==='water')return state.water;
+  return state.dam;
+}
+
+function updateKPIs(){
+  $('rainKpi').textContent=state.rain.length.toLocaleString('en-US');
+  $('waterKpi').textContent=state.water.length.toLocaleString('en-US');
+  $('damKpi').textContent=state.dam.length.toLocaleString('en-US');
+
+  const values=state.rain.map(getRainValue).filter(v=>v!==null);
+  const max=values.length?Math.max(...values):null;
+
+  $('maxRainKpi').innerHTML=max===null?
+    '— <span class="kpi-unit">mm</span>':
+    max.toLocaleString('en-US',{maximumFractionDigits:1})+
+    ' <span class="kpi-unit">mm</span>';
+}
+
+function populateProvinces(){
+  const select=$('provinceFilter');
+  const old=select.value;
+  const provinces=[...new Set(
+    getCurrentData()
+      .map(getProvince)
+      .filter(p=>p&&p!=='Unknown Province')
+  )].sort((a,b)=>a.localeCompare(b));
+
+  select.innerHTML='<option value="">All Provinces</option>';
+
+  provinces.forEach(province=>{
+    const option=document.createElement('option');
+    option.value=province;
+    option.textContent=province;
+    select.appendChild(option);
+  });
+
+  if(provinces.includes(old))select.value=old;
+}
+
+function getStatus(item,type=state.type){
+  const value=getValue(item,type);
+  if(value===null)return 'unknown';
+
+  if(type==='rain'){
+    if(value>=90)return 'danger';
+    if(value>=35)return 'warning';
+    return 'normal';
+  }
+
+  if(type==='water'){
+    const level=String(item?.situation_level||'').toLowerCase();
+    if(level.includes('critical')||level.includes('overflow')||level.includes('วิกฤต')||level.includes('ล้น'))return 'danger';
+    if(level.includes('warning')||level.includes('monitor')||level.includes('เตือน')||level.includes('เฝ้าระวัง'))return 'warning';
+
+    const diff=numberValue(item?.diff_wl_bank);
+    if(diff!==null&&diff>=0)return 'danger';
+    return 'normal';
+  }
+
+  if(value>=100)return 'danger';
+  if(value>=80)return 'warning';
+  return 'normal';
+}
+
+function statusColor(status){
+  if(status==='danger')return '#E45D5D';
+  if(status==='warning')return '#F2A64A';
+  if(status==='normal')return '#36B879';
+  return '#AAB4AC';
+}
+
+function formatValue(value,type=state.type){
+  if(value===null||value===undefined)return '—';
+  const unit=type==='rain'?'mm':type==='water'?'m':'%';
+  return Number(value).toLocaleString('en-US',{maximumFractionDigits:2})+' '+unit;
+}
+
+function applyFilters(){
+  const query=$('searchInput').value.trim().toLowerCase();
+  const province=$('provinceFilter').value;
+  const sort=$('sortFilter').value;
+
+  let data=getCurrentData().filter(item=>{
+    const name=getStationName(item).toLowerCase();
+    const prov=getProvince(item).toLowerCase();
+    const matchesQuery=!query||name.includes(query)||prov.includes(query);
+    const matchesProvince=!province||getProvince(item)===province;
+    return matchesQuery&&matchesProvince;
+  });
+
+  if(state.drawnLayer){
+    data=data.filter(item=>{
+      const coord=getCoordinates(item);
+      if(!coord)return false;
+      return state.drawnLayer.getBounds().contains(L.latLng(coord[0],coord[1]));
+    });
+  }
+
+  if(sort==='name'){
+    data.sort((a,b)=>getStationName(a).localeCompare(getStationName(b)));
+  }else{
+    data.sort((a,b)=>{
+      const av=getValue(a)??-Infinity;
+      const bv=getValue(b)??-Infinity;
+      return sort==='asc'?av-bv:bv-av;
+    });
+  }
+
+  state.filtered=data;
+  $('recordCount').textContent=data.length.toLocaleString('en-US')+' records';
+
+  renderStationList();
+  renderMarkers();
+
+  if(state.selected&&!data.includes(state.selected)){
+    state.selected=null;
+    renderDetail(null);
+  }
+}
+
+/* =========================================================
+   STATION LIST
+========================================================= */
+
+function renderStationList(){
+  const container=$('stationList');
+
+  if(state.errors[state.type]&&getCurrentData().length===0){
+    container.innerHTML='<div class="error-text">Unable to load this data.<br><small>'+escapeHTML(state.errors[state.type])+'</small></div>';
+    return;
+  }
+
+  if(!state.filtered.length){
+    container.innerHTML='<div class="empty-text">No stations found.</div>';
+    return;
+  }
+
+  const fragment=document.createDocumentFragment();
+
+  state.filtered.slice(0,300).forEach(item=>{
+    const status=getStatus(item);
+    const value=getValue(item);
+    const div=document.createElement('div');
+
+    div.className='station-item'+(state.selected===item?' selected':'');
+    div.innerHTML=`
+      <span class="station-dot" style="background:${statusColor(status)}"></span>
+      <div class="station-main">
+        <div class="station-name">${escapeHTML(getStationName(item))}</div>
+        <div class="station-province">${escapeHTML(getProvince(item))}</div>
+      </div>
+      <div class="station-value">
+        ${value===null?'—':escapeHTML(formatValue(value))}
+      </div>
+    `;
+
+    div.addEventListener('click',()=>selectStation(item,true));
+    fragment.appendChild(div);
+  });
+
+  container.innerHTML='';
+  container.appendChild(fragment);
+
+  if(state.filtered.length>300){
+    const more=document.createElement('div');
+    more.className='empty-text';
+    more.textContent='Showing the first 300 of '+state.filtered.length+' records';
+    container.appendChild(more);
+  }
+}
+
+/* =========================================================
+   MAP INITIALIZATION
+========================================================= */
+
+function initMap(){
+  if(!window.L){
+    $('map').innerHTML='<div class="error-text">Unable to load Leaflet. Please check your internet connection.</div>';
+    return;
+  }
+
+  state.map=L.map('map',{
+    center:[15.2,101.0],
+    zoom:6,
+    zoomControl:false
+  });
+
+  L.control.zoom({position:'bottomright'}).addTo(state.map);
+
+  const dark=L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+    {maxNativeZoom:16,maxZoom:18,attribution:'Tiles © Esri'}
+  );
+
+  const satellite=L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {maxNativeZoom:16,maxZoom:18,attribution:'Tiles © Esri'}
+  );
+
+  state.baseLayers.dark=dark;
+  state.baseLayers.satellite=satellite;
+
+  dark.addTo(state.map);
+
+  state.map.on('click',e=>{
+    if(state.drawing)return;
+    if(!state.filtered.length)return;
+
+    let nearest=null;
+    let nearestDistance=Infinity;
+
+    state.filtered.forEach(item=>{
+      const coord=getCoordinates(item);
+      if(!coord)return;
+
+      const distance=e.latlng.distanceTo(L.latLng(coord[0],coord[1]));
+
+      if(distance<nearestDistance){
+        nearestDistance=distance;
+        nearest=item;
+      }
+    });
+
+    if(nearest&&nearestDistance<50000){
+      selectStation(nearest,false);
+    }
+  });
+
+  initDrawTools();
+}
+
+function markerIcon(status,selected=false){
+  const color=statusColor(status);
+  const size=selected?18:13;
+
+  return L.divIcon({
+    className:'',
+    html:`<div class="station-marker ${selected?'selected':''}" style="width:${size}px;height:${size}px;background:${color}"></div>`,
+    iconSize:[size,size],
+    iconAnchor:[size/2,size/2]
+  });
+}
+
+function renderMarkers(){
+  if(!state.map)return;
+
+  state.markers.forEach(marker=>state.map.removeLayer(marker));
+  state.markers=[];
+
+  state.filtered.forEach(item=>{
+    const coord=getCoordinates(item);
+    if(!coord)return;
+
+    const marker=L.marker(coord,{
+      icon:markerIcon(getStatus(item),state.selected===item),
+      keyboard:true,
+      title:getStationName(item)
+    });
+
+    marker.bindPopup(`
+      <div style="font-family:Inter,sans-serif;min-width:150px">
+        <b>${escapeHTML(getStationName(item))}</b><br>
+        <span style="font-size:11px;color:#777">${escapeHTML(getProvince(item))}</span><br>
+        <b>${escapeHTML(formatValue(getValue(item)))}</b>
+      </div>
+    `);
+
+    marker.on('click',()=>selectStation(item,false));
+    marker.addTo(state.map);
+    state.markers.push(marker);
+  });
+}
+
+/* =========================================================
+   STATION DETAILS
+========================================================= */
+
+function renderDetail(item){
+  const panel=$('detailPanel');
+
+  if(!item){
+    panel.innerHTML=`
+      <div class="detail-empty">
+        <div class="empty-icon">${icon('map-pin',22)}</div>
+        <div style="font-weight:600;color:#65736A">No Station Selected</div>
+        <div style="margin-top:5px">Select a station from the map or station list.</div>
+      </div>`;
+    return;
+  }
+
+  const type=state.type;
+  const status=getStatus(item);
+  const value=getValue(item);
+  const date=getDate(item);
+  const coord=getCoordinates(item);
+
+  let metricLabel='24-Hour Accumulated Rainfall';
+  let metricUnit='mm';
+  let extra='';
+
+  if(type==='water'){
+    metricLabel='Water Level';
+    metricUnit='m';
+
+    extra=`
+      <div class="detail-row">
+        <span>Previous Water Level</span>
+        <span>${escapeHTML(item.waterlevel_msl_previous??'—')} m</span>
+      </div>
+      <div class="detail-row">
+        <span>Bank Level</span>
+        <span>${escapeHTML(item.station?.min_bank??'—')}</span>
+      </div>
+      <div class="detail-row">
+        <span>Situation</span>
+        <span>${escapeHTML(item.situation_level??'Not specified')}</span>
+      </div>`;
+  }
+
+  if(type==='dam'){
+    metricLabel='Dam Storage';
+    metricUnit='%';
+
+    extra=`
+      <div class="detail-row">
+        <span>Water Volume</span>
+        <span>${escapeHTML(item.dam_storage??'—')}</span>
+      </div>
+      <div class="detail-row">
+        <span>Normal Capacity</span>
+        <span>${escapeHTML(item.dam?.normal_storage??'—')}</span>
+      </div>
+      <div class="detail-row">
+        <span>Water Inflow</span>
+        <span>${escapeHTML(item.dam_inflow??'—')}</span>
+      </div>
+      <div class="detail-row">
+        <span>Water Discharge</span>
+        <span>${escapeHTML(item.dam_released??'—')}</span>
+      </div>`;
+  }
+
+  const statusText={
+    normal:'Normal',
+    warning:'Warning',
+    danger:'Critical',
+    unknown:'Unknown Status'
+  }[status];
+
+  panel.innerHTML=`
+    <div>
+      <div class="detail-name">${escapeHTML(getStationName(item))}</div>
+      <div class="detail-location">${escapeHTML(getProvince(item))}</div>
+      <div class="detail-status status-${status}">
+        <span class="live-dot" style="background:${statusColor(status)};box-shadow:none"></span>
+        ${statusText}
+      </div>
+    </div>
+
+    <div class="detail-metric">
+      <div class="metric-label">${metricLabel}</div>
+      <div class="metric-number">
+        ${value===null?'—':Number(value).toLocaleString('en-US',{maximumFractionDigits:2})}
+        <small>${metricUnit}</small>
+      </div>
+    </div>
+
+    <div class="detail-section-title">Station Information</div>
+
+    <div class="detail-row">
+      <span>Station Name</span>
+      <span>${escapeHTML(getStationName(item))}</span>
+    </div>
+
+    <div class="detail-row">
+      <span>Province</span>
+      <span>${escapeHTML(getProvince(item))}</span>
+    </div>
+
+    <div class="detail-row">
+      <span>River Basin</span>
+      <span>${escapeHTML(getThaiName(item.basin?.basin_name)||'Not specified')}</span>
+    </div>
+
+    <div class="detail-row">
+      <span>Agency</span>
+      <span>${escapeHTML(getThaiName(item.agency?.agency_name)||'Not specified')}</span>
+    </div>
+
+    <div class="detail-row">
+      <span>Data Date</span>
+      <span>${escapeHTML(thaiDate(date))}</span>
+    </div>
+
+    ${extra}
+
+    <div class="detail-section-title">Geographic Coordinates</div>
+
+    <div class="detail-row">
+      <span>Latitude</span>
+      <span>${coord?coord[0].toFixed(5):'—'}</span>
+    </div>
+
+    <div class="detail-row">
+      <span>Longitude</span>
+      <span>${coord?coord[1].toFixed(5):'—'}</span>
+    </div>
+  `;
+}
+
+function selectStation(item,zoomTo){
+  state.selected=item;
+  renderDetail(item);
+  renderStationList();
+  renderMarkers();
+
+  if(zoomTo&&state.map){
+    const coord=getCoordinates(item);
+    if(coord){
+      state.map.flyTo(coord,11,{duration:.7});
+    }
+  }
+}
+
+/* =========================================================
+   BASE MAP
+========================================================= */
+
+$('baseDarkBtn').addEventListener('click',()=>{
+  if(!state.map)return;
+
+  state.map.removeLayer(state.baseLayers.satellite);
+  state.baseLayers.dark.addTo(state.map);
+
+  $('baseDarkBtn').classList.add('active');
+  $('baseSatelliteBtn').classList.remove('active');
+});
+
+$('baseSatelliteBtn').addEventListener('click',()=>{
+  if(!state.map)return;
+
+  state.map.removeLayer(state.baseLayers.dark);
+  state.baseLayers.satellite.addTo(state.map);
+
+  $('baseSatelliteBtn').classList.add('active');
+  $('baseDarkBtn').classList.remove('active');
+});
+
+/* =========================================================
+   DRAW AREA
+========================================================= */
+
+function initDrawTools(){
+  if(!state.map||!L.Control.Draw)return;
+
+  state.drawControl=new L.Control.Draw({
+    draw:{
+      polygon:{
+        allowIntersection:false,
+        showArea:true,
+        shapeOptions:{
+          color:'#269E61',
+          weight:2,
+          fillColor:'#269E61',
+          fillOpacity:.12
+        }
+      },
+      rectangle:false,
+      circle:false,
+      circlemarker:false,
+      marker:false,
+      polyline:false
+    },
+    edit:false
+  });
+
+  state.map.on(L.Draw.Event.DRAWSTART,()=>{
+    state.drawing=true;
+  });
+
+  state.map.on(L.Draw.Event.DRAWSTOP,()=>{
+    state.drawing=false;
+  });
+
+  state.map.on(L.Draw.Event.CREATED,e=>{
+    if(state.drawnLayer)state.map.removeLayer(state.drawnLayer);
+
+    state.drawnLayer=e.layer;
+    state.drawnLayer.addTo(state.map);
+    state.drawing=false;
+
+    applyFilters();
+  });
+}
+
+$('drawAreaBtn').addEventListener('click',()=>{
+  if(!state.map||!window.L||!L.Draw)return;
+
+  const drawer=new L.Draw.Polygon(state.map,{
+    shapeOptions:{
+      color:'#269E61',
+      weight:2,
+      fillColor:'#269E61',
+      fillOpacity:.12
+    },
+    allowIntersection:false
+  });
+
+  drawer.enable();
+});
+
+$('clearAreaBtn').addEventListener('click',()=>{
+  if(state.drawnLayer&&state.map){
+    state.map.removeLayer(state.drawnLayer);
+    state.drawnLayer=null;
+  }
+
+  applyFilters();
+});
+
+/* =========================================================
+   RAINVIEWER RADAR
+========================================================= */
+
+async function loadRadar(){
+  try{
+    const json=await fetchJSON('https://api.rainviewer.com/public/weather-maps.json');
+
+    const past=Array.isArray(json.radar?.past)?json.radar.past:[];
+    const nowcast=Array.isArray(json.radar?.nowcast)?json.radar.nowcast:[];
+
+    state.radarFrames=[...past,...nowcast];
+
+    if(!state.radarFrames.length){
+      $('radarStatus').textContent='No radar frames are currently available.';
+      return;
+    }
+
+    $('radarRange').max=state.radarFrames.length-1;
+    state.radarIndex=Math.max(0,past.length-1);
+    $('radarRange').value=state.radarIndex;
+
+    showRadarFrame(state.radarIndex);
+
+    $('radarStatus').textContent='RainViewer connected · '+state.radarFrames.length+' frames available';
+  }catch(error){
+    console.error('RainViewer:',error);
+    $('radarStatus').textContent='Unable to load RainViewer data: '+error.message;
+  }
+}
+
+function showRadarFrame(index){
+  if(!state.map||!state.radarFrames.length)return;
+
+  index=Math.max(0,Math.min(index,state.radarFrames.length-1));
+  state.radarIndex=index;
+
+  const frame=state.radarFrames[index];
+
+  if(state.radarLayer){
+    state.map.removeLayer(state.radarLayer);
+  }
+
+  const tileUrl='https://tilecache.rainviewer.com'+frame.path+'/256/{z}/{x}/{y}/2/1_1.png';
+
+  state.radarLayer=L.tileLayer(tileUrl,{
+    tileSize:256,
+    opacity:.65,
+    maxNativeZoom:7,
+    maxZoom:18,
+    zIndex:300,
+    attribution:'RainViewer'
+  });
+
+  if($('radarToggleBtn').classList.contains('active')){
+    state.radarLayer.addTo(state.map);
+  }
+
+  const date=new Date(frame.time*1000);
+
+  $('radarTime').textContent=date.toLocaleString('en-GB',{
+    day:'2-digit',
+    month:'short',
+    hour:'2-digit',
+    minute:'2-digit'
+  });
+
+  $('radarRange').value=index;
+}
+
+$('radarToggleBtn').addEventListener('click',()=>{
+  if(!state.map||!state.radarFrames.length){
+    $('radarStatus').textContent='No radar data available.';
+    return;
+  }
+
+  const button=$('radarToggleBtn');
+
+  if(button.classList.contains('active')){
+    button.classList.remove('active');
+    if(state.radarLayer)state.map.removeLayer(state.radarLayer);
+  }else{
+    button.classList.add('active');
+    if(state.radarLayer)state.radarLayer.addTo(state.map);
+    else showRadarFrame(state.radarIndex);
+  }
+});
+
+$('radarRange').addEventListener('input',e=>{
+  stopRadar();
+  showRadarFrame(Number(e.target.value));
+});
+
+function stopRadar(){
+  if(state.radarTimer){
+    clearInterval(state.radarTimer);
+    state.radarTimer=null;
+  }
+
+  state.radarPlaying=false;
+  $('radarPlayBtn').classList.remove('active');
+  $('radarPauseBtn').classList.add('active');
+}
+
+function playRadar(){
+  if(!state.radarFrames.length)return;
+
+  stopRadar();
+  state.radarPlaying=true;
+
+  $('radarPlayBtn').classList.add('active');
+  $('radarPauseBtn').classList.remove('active');
+
+  if(!$('radarToggleBtn').classList.contains('active')){
+    $('radarToggleBtn').classList.add('active');
+  }
+
+  if(state.radarLayer)state.radarLayer.addTo(state.map);
+
+  state.radarTimer=setInterval(()=>{
+    let next=state.radarIndex+1;
+
+    if(next>=state.radarFrames.length)next=0;
+
+    showRadarFrame(next);
+  },800);
+}
+
+$('radarPlayBtn').addEventListener('click',playRadar);
+$('radarPauseBtn').addEventListener('click',stopRadar);
+
+$('radarLatestBtn').addEventListener('click',()=>{
+  stopRadar();
+
+  const latestIndex=state.radarFrames.length-1;
+
+  if(latestIndex>=0)showRadarFrame(latestIndex);
+});
+
+/* =========================================================
+   FILTER EVENTS
+========================================================= */
+
+document.querySelectorAll('.data-tab').forEach(button=>{
+  button.addEventListener('click',()=>{
+    document.querySelectorAll('.data-tab').forEach(b=>b.classList.remove('active'));
+
+    button.classList.add('active');
+
+    state.type=button.dataset.type;
+    state.selected=null;
+
+    populateProvinces();
+    applyFilters();
+    renderDetail(null);
+  });
+});
+
+$('applyFilter').addEventListener('click',applyFilters);
+
+$('resetFilter').addEventListener('click',()=>{
+  $('searchInput').value='';
+  $('provinceFilter').value='';
+  $('sortFilter').value='desc';
+
+  if(state.drawnLayer&&state.map){
+    state.map.removeLayer(state.drawnLayer);
+  }
+
+  state.drawnLayer=null;
+  applyFilters();
+});
+
+$('searchInput').addEventListener('input',applyFilters);
+$('provinceFilter').addEventListener('change',applyFilters);
+$('sortFilter').addEventListener('change',applyFilters);
+
+$('refreshBtn').addEventListener('click',async()=>{
+  await loadAllData();
+  await loadRadar();
+});
+
+/* =========================================================
+   CLOCK
+========================================================= */
+
+function updateClock(){
+  $('clock').textContent=new Date().toLocaleTimeString('en-GB');
+}
+
+updateClock();
+setInterval(updateClock,1000);
+
+/* =========================================================
+   START APPLICATION
+========================================================= */
+
+async function init(){
+  initMap();
+
+  await Promise.allSettled([
+    loadAllData(),
+    loadRadar()
+  ]);
+
+  renderIcons();
+}
+
+init();
+
+</script>
+</body>
+</html>

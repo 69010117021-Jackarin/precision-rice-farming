@@ -1,0 +1,1661 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard | Precision Rice Farming Intelligence</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+:root{
+  --bg:#E9F0E9;
+  --white:#FFFFFF;
+  --green:#269E61;
+  --green-dark:#187C49;
+  --green-soft:#E5F4E9;
+  --purple:#A78BFA;
+  --purple-soft:#F0EBFF;
+  --orange:#F4A261;
+  --orange-soft:#FFF0E2;
+  --blue:#65B9DB;
+  --text:#26372D;
+  --muted:#89968D;
+  --border:#E9EEE9;
+  --shadow:0 12px 35px rgba(43,69,49,.08);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%}
+body{
+  font-family:'Noto Sans Thai',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  overflow:hidden;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* APP SHELL */
+.app-shell{
+  width:97vw;
+  height:94vh;
+  margin:3vh auto;
+  background:#fff;
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:27px;
+  box-shadow:0 18px 60px rgba(44,70,49,.10);
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+
+/* SIDEBAR */
+.sidebar{
+  position:absolute;
+  z-index:1000;
+  top:0;left:0;bottom:0;
+  width:72px;
+  background:rgba(255,255,255,.98);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  padding:20px 0;
+  overflow:hidden;
+  transition:width .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;
+}
+.sidebar:hover{
+  width:190px;
+  box-shadow:12px 0 35px rgba(40,65,45,.10);
+}
+.brand-mark{
+  width:40px;height:40px;min-width:40px;
+  margin:0 16px 32px;
+  border-radius:13px;
+  background:var(--green);
+  color:white;
+  display:grid;place-items:center;
+}
+.brand-mark svg{width:22px;height:22px}
+.side-nav{
+  display:flex;flex-direction:column;
+  gap:9px;width:100%;padding:0 11px
+}
+.side-link{
+  height:43px;min-height:43px;width:100%;
+  padding:0 13px;
+  display:flex;align-items:center;gap:15px;
+  border-radius:13px;
+  color:#96A198;
+  white-space:nowrap;
+  transition:.2s;
+}
+.side-link svg{width:20px;height:20px;min-width:20px;stroke-width:1.9}
+.side-link span{
+  font-size:12px;font-weight:500;
+  opacity:0;transform:translateX(-8px);
+  transition:opacity .2s,transform .25s;
+}
+.sidebar:hover .side-link span{opacity:1;transform:translateX(0)}
+.side-link:hover,.side-link.active{
+  color:var(--green);background:var(--green-soft)
+}
+.side-link.active svg{stroke-width:2.3}
+.sidebar-bottom{margin-top:auto;padding:0 11px}
+.profile-link{
+  height:43px;padding:0 13px;
+  display:flex;align-items:center;gap:15px;
+  color:#9878E8;white-space:nowrap;
+}
+.profile-link svg{width:20px;height:20px;min-width:20px}
+.profile-link span{font-size:12px;opacity:0;transition:.2s}
+.sidebar:hover .profile-link span{opacity:1}
+
+/* MAIN */
+.main-area{
+  margin-left:72px;
+  width:calc(100% - 72px);
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  height:100%;
+}
+.topbar{
+  height:68px;min-height:68px;
+  padding:0 27px;
+  display:flex;align-items:center;gap:30px;
+  border-bottom:1px solid var(--border);
+  background:white;
+}
+.brand-name{
+  font-size:18px;font-weight:800;
+  white-space:nowrap;letter-spacing:-.5px
+}
+.brand-name span{color:var(--green)}
+.top-menu{display:flex;align-items:center;gap:7px}
+.top-menu a{
+  font-size:12px;color:#7E8A81;
+  padding:9px 14px;border-radius:30px;
+}
+.top-menu a:hover,.top-menu a.active{
+  color:var(--green);background:var(--green-soft);font-weight:600
+}
+.topbar-right{
+  margin-left:auto;display:flex;align-items:center;gap:10px
+}
+.top-icon{
+  width:37px;height:37px;border-radius:50%;
+  border:1px solid var(--border);background:white;
+  color:#829087;display:grid;place-items:center;
+}
+.top-icon svg{width:16px}
+
+/* DASHBOARD CONTENT */
+.content{
+  flex:1;min-height:0;
+  padding:17px 22px 18px;
+  background:#F0F4EF;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  overflow:hidden;
+}
+.page-heading{
+  display:flex;align-items:center;
+  justify-content:space-between;gap:12px;
+  flex-shrink:0;
+}
+.heading-title .eyebrow{
+  font-size:10px;color:var(--green);
+  font-weight:700;letter-spacing:1px
+}
+.heading-title h1{
+  font-size:22px;font-weight:800;
+  line-height:1.4;letter-spacing:-.5px
+}
+.heading-title p{
+  font-size:10px;color:var(--muted);margin-top:2px
+}
+.heading-actions{
+  display:flex;align-items:center;gap:8px
+}
+.status-pill{
+  display:flex;align-items:center;gap:7px;
+  background:#fff;border:1px solid var(--border);
+  padding:8px 12px;border-radius:30px;
+  font-size:10px;color:#77847A;white-space:nowrap
+}
+.status-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:#AAB5AC
+}
+.status-dot.online{background:#269E61}
+.status-dot.error{background:#E16D62}
+
+/* FILTERS */
+.filter-bar{
+  background:white;border:1px solid var(--border);
+  border-radius:15px;padding:9px 12px;
+  display:flex;align-items:center;gap:9px;
+  flex-shrink:0;box-shadow:0 4px 15px rgba(43,69,49,.025)
+}
+.filter-label{
+  display:flex;align-items:center;gap:6px;
+  font-size:10px;font-weight:700;color:#65736A;
+  white-space:nowrap;padding:0 5px
+}
+.filter-label svg{width:15px;color:var(--green)}
+.filter-control{
+  height:34px;min-width:105px;max-width:170px;
+  border:1px solid var(--border);
+  border-radius:9px;background:#F8FAF8;
+  color:#66746A;padding:0 10px;
+  font-size:10px;outline:none;
+}
+.filter-control:focus{border-color:#8CC9A5}
+.filter-search{
+  flex:1;min-width:130px;
+  display:flex;align-items:center;gap:7px;
+  height:34px;padding:0 10px;
+  border-radius:9px;background:#F8FAF8;
+  border:1px solid var(--border);color:#9AA69D
+}
+.filter-search svg{width:14px;flex-shrink:0}
+.filter-search input{
+  width:100%;border:0;outline:0;
+  background:transparent;font-size:10px;color:var(--text)
+}
+.clear-btn{
+  height:34px;padding:0 12px;
+  border:0;border-radius:9px;
+  background:var(--green-soft);color:var(--green);
+  font-size:10px;font-weight:600;white-space:nowrap
+}
+.clear-btn:hover{background:#d8efdf}
+
+/* KPI */
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:10px;flex-shrink:0
+}
+.kpi-card{
+  min-width:0;background:white;
+  border:1px solid var(--border);
+  border-radius:15px;padding:12px 14px;
+  box-shadow:0 4px 15px rgba(43,69,49,.025);
+  display:flex;align-items:center;gap:11px;
+  transition:.2s;cursor:pointer
+}
+.kpi-card:hover{
+  transform:translateY(-2px);box-shadow:var(--shadow)
+}
+.kpi-icon{
+  width:37px;height:37px;min-width:37px;
+  border-radius:12px;display:grid;place-items:center
+}
+.kpi-icon svg{width:18px}
+.kpi-card:nth-child(1) .kpi-icon{background:var(--green-soft);color:var(--green)}
+.kpi-card:nth-child(2) .kpi-icon{background:var(--purple-soft);color:#9878E8}
+.kpi-card:nth-child(3) .kpi-icon{background:#E5F3FA;color:#55A9D0}
+.kpi-card:nth-child(4) .kpi-icon{background:var(--orange-soft);color:var(--orange)}
+.kpi-card:nth-child(5) .kpi-icon{background:#FCE9E7;color:#DD7168}
+.kpi-info{min-width:0}
+.kpi-info small{
+  display:block;font-size:9px;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.kpi-info strong{
+  display:block;font-size:20px;line-height:1.4;
+  font-weight:800;letter-spacing:-.5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.kpi-info span{font-size:9px;color:#9BA69E}
+
+/* MAIN GRID */
+.dashboard-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+  gap:12px;flex:1;min-height:0
+}
+.panel{
+  background:white;border:1px solid var(--border);
+  border-radius:17px;box-shadow:0 4px 15px rgba(43,69,49,.025);
+  min-width:0;min-height:0;overflow:hidden
+}
+.panel-header{
+  min-height:49px;padding:10px 14px;
+  display:flex;align-items:center;
+  justify-content:space-between;gap:8px;
+  border-bottom:1px solid #EFF2EF
+}
+.panel-title{
+  font-size:12px;font-weight:800;
+  display:flex;align-items:center;gap:7px
+}
+.panel-title svg{width:16px;color:var(--green)}
+.panel-subtitle{font-size:9px;color:var(--muted);margin-top:2px}
+.panel-tools{display:flex;align-items:center;gap:6px}
+.small-select{
+  border:1px solid var(--border);border-radius:8px;
+  background:#F8FAF8;padding:6px 8px;
+  font-size:9px;color:#68756C;outline:none
+}
+.map-panel{display:flex;flex-direction:column}
+.map-wrap{position:relative;flex:1;min-height:0}
+#map{width:100%;height:100%;min-height:260px;background:#EAF0E9}
+.map-legend{
+  position:absolute;z-index:500;bottom:14px;left:14px;
+  background:rgba(255,255,255,.95);
+  backdrop-filter:blur(10px);
+  border:1px solid #E9EEE9;border-radius:11px;
+  padding:10px 12px;box-shadow:0 5px 20px #26372d12
+}
+.map-legend strong{display:block;font-size:9px;margin-bottom:7px}
+.legend-item{
+  display:flex;align-items:center;gap:7px;
+  font-size:9px;color:#69766D;margin-top:5px
+}
+.legend-color{width:9px;height:9px;border-radius:3px}
+.map-note{
+  position:absolute;z-index:500;top:12px;right:12px;
+  background:rgba(255,255,255,.94);
+  padding:7px 10px;border-radius:9px;
+  font-size:9px;color:#718076;
+  box-shadow:0 3px 12px #26372d10
+}
+
+/* RIGHT PANEL */
+.right-panel{display:flex;flex-direction:column}
+.tabs{
+  display:flex;align-items:center;gap:5px;
+  padding:7px 12px;border-bottom:1px solid #EFF2EF;
+  flex-shrink:0
+}
+.tab-btn{
+  border:0;background:transparent;
+  color:#8A968D;padding:8px 13px;
+  border-radius:9px;font-size:10px;font-weight:600
+}
+.tab-btn.active{
+  color:var(--green);background:var(--green-soft)
+}
+.tab-content{display:none;flex:1;min-height:0;overflow:auto}
+.tab-content.active{display:flex;flex-direction:column}
+.table-wrap{overflow:auto;flex:1;min-height:0}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+thead{position:sticky;top:0;z-index:2;background:#F8FAF8}
+th{
+  font-size:9px;font-weight:700;color:#829087;
+  text-align:left;padding:11px 10px;
+  border-bottom:1px solid var(--border)
+}
+td{
+  font-size:9px;color:#526157;
+  padding:10px;border-bottom:1px solid #F0F3F0
+}
+tbody tr{cursor:pointer;transition:.15s}
+tbody tr:hover{background:#F5FAF5}
+tbody tr.selected{background:#EAF6ED}
+.field-id{font-weight:700;color:#35483A}
+.risk{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 8px;border-radius:20px;
+  font-size:8px;font-weight:700
+}
+.risk:before{
+  content:"";width:6px;height:6px;border-radius:50%;
+  background:currentColor
+}
+.risk-low{background:#E5F4E9;color:#269E61}
+.risk-medium{background:#FFF3D8;color:#C58B25}
+.risk-high{background:#FCE9E7;color:#D65F56}
+.detail-btn{
+  border:0;background:var(--green-soft);
+  color:var(--green);border-radius:7px;
+  padding:5px 8px;font-size:8px;font-weight:600
+}
+.table-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 12px;border-top:1px solid var(--border);
+  font-size:9px;color:var(--muted);flex-shrink:0
+}
+.empty-state{
+  padding:30px 15px;text-align:center;
+  color:var(--muted);font-size:11px
+}
+.empty-state svg{width:25px;height:25px;margin-bottom:8px;color:#AAB5AC}
+
+/* CHARTS */
+.charts-area{
+  padding:12px;display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:11px;overflow:auto
+}
+.chart-card{
+  min-height:185px;border:1px solid var(--border);
+  border-radius:13px;padding:10px;
+  display:flex;flex-direction:column;min-width:0
+}
+.chart-card.wide{grid-column:1/-1;min-height:195px}
+.chart-title{
+  font-size:10px;font-weight:700;color:#526157;
+  margin-bottom:8px
+}
+.chart-holder{position:relative;flex:1;min-height:130px}
+.chart-holder canvas{width:100%!important;height:100%!important}
+
+/* LOADING / DATA NOTICE */
+.data-notice{
+  position:fixed;z-index:3000;right:22px;bottom:20px;
+  max-width:360px;background:#fff;
+  border:1px solid var(--border);border-radius:13px;
+  box-shadow:var(--shadow);padding:12px 15px;
+  display:none;align-items:flex-start;gap:9px
+}
+.data-notice.show{display:flex}
+.data-notice svg{width:17px;color:var(--green);flex-shrink:0}
+.data-notice strong{display:block;font-size:10px}
+.data-notice p{font-size:9px;color:var(--muted);margin-top:3px;line-height:1.6}
+.upload-tools{
+  display:flex;gap:6px;flex-wrap:wrap;margin-top:7px
+}
+.upload-tools label{
+  background:var(--green-soft);color:var(--green);
+  border-radius:7px;padding:6px 9px;
+  font-size:9px;font-weight:600;cursor:pointer
+}
+.upload-tools input{display:none}
+
+/* MODAL */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:4000;
+  background:rgba(30,48,35,.35);
+  backdrop-filter:blur(5px);
+  display:none;align-items:center;justify-content:center;
+  padding:20px
+}
+.modal-backdrop.open{display:flex}
+.modal{
+  width:min(760px,100%);max-height:85vh;
+  background:white;border-radius:20px;
+  box-shadow:0 25px 80px #1b352633;
+  display:flex;flex-direction:column;overflow:hidden
+}
+.modal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:17px 20px;border-bottom:1px solid var(--border)
+}
+.modal-header h2{font-size:15px;font-weight:800}
+.modal-header p{font-size:10px;color:var(--muted);margin-top:3px}
+.modal-close{
+  width:32px;height:32px;border:0;border-radius:50%;
+  background:#F2F5F2;color:#758078;
+  display:grid;place-items:center
+}
+.modal-body{padding:18px;overflow:auto}
+.history-summary{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:9px;margin-bottom:15px
+}
+.history-box{
+  background:#F5F8F5;border-radius:11px;padding:11px
+}
+.history-box small{display:block;color:var(--muted);font-size:9px}
+.history-box strong{font-size:15px;display:block;margin-top:3px}
+.history-table{width:100%;min-width:560px}
+.history-chart{height:210px;margin-top:15px}
+.modal-empty{padding:20px;text-align:center;color:var(--muted);font-size:11px}
+
+/* RESPONSIVE */
+@media(max-width:1200px){
+  .topbar{gap:15px;padding:0 18px}
+  .top-menu{gap:2px}
+  .top-menu a{padding:8px 9px}
+  .content{padding:14px}
+  .kpi-card{padding:10px}
+  .kpi-icon{width:32px;height:32px;min-width:32px}
+  .kpi-info strong{font-size:17px}
+}
+@media(max-width:900px){
+  body{overflow:auto}
+  .app-shell{
+    width:100%;height:auto;min-height:100vh;
+    margin:0;border-radius:0;overflow:visible
+  }
+  .main-area{min-height:100vh;height:auto}
+  .content{overflow:visible}
+  .dashboard-grid{grid-template-columns:1fr}
+  .map-panel{height:430px}
+  .right-panel{height:520px}
+  .kpi-grid{grid-template-columns:repeat(3,1fr)}
+  .filter-bar{flex-wrap:wrap}
+  .filter-search{flex:1 1 100%}
+}
+@media(max-width:600px){
+  .sidebar{display:none}
+  .main-area{margin-left:0;width:100%}
+  .topbar{height:60px;min-height:60px;padding:0 14px}
+  .top-menu{display:none}
+  .brand-name{font-size:15px}
+  .topbar-right{gap:6px}
+  .top-icon{width:32px;height:32px}
+  .content{padding:15px 12px;gap:11px}
+  .heading-title h1{font-size:18px}
+  .heading-title p{font-size:9px}
+  .status-pill{font-size:8px;padding:7px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .kpi-card{padding:10px}
+  .kpi-info strong{font-size:17px}
+  .filter-control{flex:1;max-width:none;min-width:calc(50% - 10px)}
+  .filter-label{width:100%}
+  .map-panel{height:360px}
+  .right-panel{height:520px}
+  .charts-area{grid-template-columns:1fr}
+  .chart-card.wide{grid-column:auto}
+  .history-summary{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand-mark"><i data-lucide="sprout"></i></div>
+    <nav class="side-nav">
+      <a href="home.html" class="side-link"><i data-lucide="house"></i><span>Home</span></a>
+      <a href="map.html" class="side-link"><i data-lucide="map"></i><span>Map View</span></a>
+      <a href="dashboard.html" class="side-link active"><i data-lucide="chart-pie"></i><span>Dashboard</span></a>
+      <a href="drawtool.html" class="side-link"><i data-lucide="pencil-ruler"></i><span>Draw Tool</span></a>
+      <a href="rainradar.html" class="side-link"><i data-lucide="cloud-rain"></i><span>Rain Radar</span></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <a href="#" class="profile-link"><i data-lucide="user-round"></i><span>Profile</span></a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-area">
+
+    <header class="topbar">
+      <div class="brand-name">Precision <span>Rice</span></div>
+      <nav class="top-menu">
+        <a href="home.html">Home</a>
+        <a href="map.html">Fields</a>
+        <a href="dashboard.html" class="active">Analyze</a>
+        <a href="drawtool.html">Plan</a>
+      </nav>
+      <div class="topbar-right">
+        <button class="top-icon" aria-label="Help" title="Help"><i data-lucide="circle-help"></i></button>
+        <button class="top-icon" aria-label="Notifications" title="Notifications"><i data-lucide="bell"></i></button>
+        <button class="top-icon" aria-label="Settings" title="Settings"><i data-lucide="settings"></i></button>
+      </div>
+    </header>
+
+    <section class="content">
+
+      <div class="page-heading">
+        <div class="heading-title">
+          <div class="eyebrow">SMART AGRICULTURE ANALYTICS</div>
+          <h1>Dashboard Overview</h1>
+          <p>ภาพรวมข้อมูลแปลงนาและการติดตามความเสี่ยงด้านการเพาะปลูก</p>
+        </div>
+        <div class="heading-actions">
+          <div class="status-pill">
+            <span class="status-dot" id="dataStatus"></span>
+            <span id="statusText">กำลังเชื่อมต่อข้อมูล</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTERS -->
+      <div class="filter-bar">
+        <div class="filter-label"><i data-lucide="sliders-horizontal"></i> Filters</div>
+
+        <div class="filter-search">
+          <i data-lucide="search"></i>
+          <input id="searchInput" type="search" placeholder="ค้นหา Field ID / จังหวัด / อำเภอ / ตำบล">
+        </div>
+
+        <select class="filter-control" id="provinceFilter">
+          <option value="">ทุกจังหวัด</option>
+        </select>
+
+        <select class="filter-control" id="districtFilter">
+          <option value="">ทุกอำเภอ</option>
+        </select>
+
+        <select class="filter-control" id="cropFilter">
+          <option value="">ทุกชนิดพืช</option>
+        </select>
+
+        <select class="filter-control" id="riskFilter">
+          <option value="">ทุกระดับความเสี่ยง</option>
+          <option value="Low">Low Risk</option>
+          <option value="Medium">Medium Risk</option>
+          <option value="High">High Risk</option>
+        </select>
+
+        <button class="clear-btn" id="clearFilters">
+          <i data-lucide="rotate-ccw" style="width:12px;vertical-align:middle"></i>
+          ล้างตัวกรอง
+        </button>
+      </div>
+
+      <!-- KPI -->
+      <div class="kpi-grid">
+        <div class="kpi-card" data-kpi="fields" title="แสดงขอบเขตแปลงทั้งหมด">
+          <div class="kpi-icon"><i data-lucide="land-plot"></i></div>
+          <div class="kpi-info">
+            <small>จำนวนแปลงทั้งหมด</small>
+            <strong id="kpiFields">—</strong>
+            <span>Fields</span>
+          </div>
+        </div>
+
+        <div class="kpi-card" data-kpi="area" title="พื้นที่รวม">
+          <div class="kpi-icon"><i data-lucide="ruler"></i></div>
+          <div class="kpi-info">
+            <small>พื้นที่เพาะปลูก</small>
+            <strong id="kpiArea">—</strong>
+            <span>ไร่</span>
+          </div>
+        </div>
+
+        <div class="kpi-card" data-kpi="ndvi" title="ค่า NDVI เฉลี่ย">
+          <div class="kpi-icon"><i data-lucide="sprout"></i></div>
+          <div class="kpi-info">
+            <small>NDVI เฉลี่ย</small>
+            <strong id="kpiNdvi">—</strong>
+            <span>เดือนล่าสุด</span>
+          </div>
+        </div>
+
+        <div class="kpi-card" data-kpi="yield" title="ผลผลิตรวม">
+          <div class="kpi-icon"><i data-lucide="wheat"></i></div>
+          <div class="kpi-info">
+            <small>ผลผลิตเฉลี่ย</small>
+            <strong id="kpiYield">—</strong>
+            <span>กก./ไร่</span>
+          </div>
+        </div>
+
+        <div class="kpi-card" data-kpi="high" title="แปลงที่มีความเสี่ยงสูง">
+          <div class="kpi-icon"><i data-lucide="alert-triangle"></i></div>
+          <div class="kpi-info">
+            <small>แปลง High Risk</small>
+            <strong id="kpiHigh">—</strong>
+            <span>Fields</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAP + DATA PANEL -->
+      <div class="dashboard-grid">
+
+        <section class="panel map-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title"><i data-lucide="map"></i> Rice Field Distribution</div>
+              <div class="panel-subtitle">แผนที่แสดงระดับความเสี่ยงของแปลงนา</div>
+            </div>
+            <div class="panel-tools">
+              <select class="small-select" id="basemapSelect">
+                <option value="street">Street Map</option>
+                <option value="satellite">Satellite</option>
+                <option value="terrain">Terrain</option>
+              </select>
+              <button class="top-icon" id="fitMap" title="Zoom to data" style="width:30px;height:30px">
+                <i data-lucide="maximize-2"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="map-wrap">
+            <div id="map"></div>
+            <div class="map-note" id="mapCount">กำลังโหลดขอบเขตแปลง...</div>
+            <div class="map-legend">
+              <strong>Risk Level</strong>
+              <div class="legend-item"><span class="legend-color" style="background:#269E61"></span> Low Risk</div>
+              <div class="legend-item"><span class="legend-color" style="background:#E8B84C"></span> Medium Risk</div>
+              <div class="legend-item"><span class="legend-color" style="background:#D96B60"></span> High Risk</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel right-panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title"><i data-lucide="chart-no-axes-combined"></i> Data Analysis</div>
+              <div class="panel-subtitle" id="panelSubtitle">ข้อมูลแปลงนาตามตัวกรอง</div>
+            </div>
+          </div>
+
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="tableTab">
+              <i data-lucide="table" style="width:13px;vertical-align:middle"></i> Field Table
+            </button>
+            <button class="tab-btn" data-tab="chartsTab">
+              <i data-lucide="chart-pie" style="width:13px;vertical-align:middle"></i> Charts
+            </button>
+          </div>
+
+          <!-- TABLE TAB -->
+          <div class="tab-content active" id="tableTab">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>FIELD ID</th>
+                    <th>จังหวัด / อำเภอ</th>
+                    <th>ชนิดพืช</th>
+                    <th>พื้นที่ (ไร่)</th>
+                    <th>ผลผลิต</th>
+                    <th>Risk</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="fieldTableBody">
+                  <tr><td colspan="7" class="empty-state">กำลังโหลดข้อมูล...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span id="tableCount">0 รายการ</span>
+              <span>คลิกแถวเพื่อดูตำแหน่งบนแผนที่</span>
+            </div>
+          </div>
+
+          <!-- CHARTS TAB -->
+          <div class="tab-content" id="chartsTab">
+            <div class="charts-area">
+              <div class="chart-card">
+                <div class="chart-title">สัดส่วนระดับความเสี่ยง</div>
+                <div class="chart-holder"><canvas id="riskChart"></canvas></div>
+              </div>
+
+              <div class="chart-card">
+                <div class="chart-title">NDVI เปรียบเทียบผลผลิต</div>
+                <div class="chart-holder"><canvas id="scatterChart"></canvas></div>
+              </div>
+
+              <div class="chart-card wide">
+                <div class="chart-title">แนวโน้ม NDVI / ผลผลิต / ปริมาณฝน</div>
+                <div class="chart-holder"><canvas id="trendChart"></canvas></div>
+              </div>
+
+              <div class="chart-card wide">
+                <div class="chart-title">พื้นที่และผลผลิตจำแนกตามจังหวัด</div>
+                <div class="chart-holder"><canvas id="provinceChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- DATA NOTICE / UPLOAD FALLBACK -->
+<div class="data-notice" id="dataNotice">
+  <i data-lucide="info"></i>
+  <div>
+    <strong id="noticeTitle">การเชื่อมต่อข้อมูล</strong>
+    <p id="noticeText">กำลังโหลดข้อมูลจากแหล่งข้อมูล</p>
+    <div class="upload-tools">
+      <label>
+        <i data-lucide="upload" style="width:12px;vertical-align:middle"></i>
+        Upload GeoJSON
+        <input type="file" id="geoUpload" accept=".json,.geojson">
+      </label>
+      <label>
+        <i data-lucide="file-spreadsheet" style="width:12px;vertical-align:middle"></i>
+        Upload Excel
+        <input type="file" id="excelUpload" accept=".xlsx,.xls">
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- FIELD DETAIL MODAL -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2 id="modalTitle">Field Details</h2>
+        <p id="modalSubtitle">ประวัติข้อมูลย้อนหลัง</p>
+      </div>
+      <button class="modal-close" id="closeModal"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DATA SOURCES
+========================================================= */
+const GEOJSON_URL = "https://demofile-lake.vercel.app/rice_fields.geojson";
+const EXCEL_URL = "https://demofile-lake.vercel.app/rice_monitoring.xlsx";
+
+let geoData = null;
+let excelRows = [];
+let allFields = [];
+let filteredFields = [];
+let selectedFieldId = null;
+let map, geoLayer, baseLayers = {};
+let charts = {};
+let latestMonth = null;
+
+const $ = id => document.getElementById(id);
+
+function notify(title, message, showUpload=false){
+  $("noticeTitle").textContent = title;
+  $("noticeText").textContent = message;
+  $("dataNotice").classList.add("show");
+  $("dataNotice").style.display = "flex";
+  $("geoUpload").parentElement.style.display = showUpload ? "inline-block" : "none";
+  $("excelUpload").parentElement.style.display = showUpload ? "inline-block" : "none";
+}
+
+function setStatus(text, state=""){
+  $("statusText").textContent = text;
+  $("dataStatus").className = "status-dot " + state;
+}
+
+function hideNotice(){
+  $("dataNotice").classList.remove("show");
+  $("dataNotice").style.display = "none";
+}
+
+/* =========================================================
+   MAP INITIALIZATION
+========================================================= */
+function initMap(){
+  map = L.map("map",{
+    zoomControl:true,
+    attributionControl:true
+  }).setView([14.2,100.3],7);
+
+  baseLayers.street = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    {attribution:"Tiles © Esri",maxZoom:19}
+  );
+
+  baseLayers.satellite = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    {attribution:"Tiles © Esri",maxZoom:19}
+  );
+
+  baseLayers.terrain = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
+    {attribution:"Tiles © Esri",maxZoom:19}
+  );
+
+  baseLayers.street.addTo(map);
+
+  $("basemapSelect").addEventListener("change",e=>{
+    Object.values(baseLayers).forEach(layer=>map.removeLayer(layer));
+    baseLayers[e.target.value].addTo(map);
+  });
+
+  $("fitMap").addEventListener("click",fitVisibleBounds);
+}
+
+function fitVisibleBounds(){
+  if(!geoLayer || !filteredFields.length) return;
+  const layers = [];
+  geoLayer.eachLayer(layer=>{
+    if(filteredFields.some(f=>String(f.field_id)===String(layer.feature.properties.field_id))){
+      layers.push(layer);
+    }
+  });
+  if(layers.length){
+    const group = L.featureGroup(layers);
+    map.fitBounds(group.getBounds().pad(.12),{maxZoom:15});
+  }
+}
+
+function riskColor(level){
+  const v = String(level || "").toLowerCase();
+  if(v.includes("high") || v.includes("สูง")) return "#D96B60";
+  if(v.includes("medium") || v.includes("กลาง")) return "#E8B84C";
+  return "#269E61";
+}
+
+function normalizeRisk(value){
+  if(value===null || value===undefined || value==="") return "";
+  const v=String(value).trim().toLowerCase();
+  if(v.includes("high") || v.includes("สูง")) return "High";
+  if(v.includes("medium") || v.includes("กลาง")) return "Medium";
+  if(v.includes("low") || v.includes("ต่ำ")) return "Low";
+  return String(value);
+}
+
+function drawMap(){
+  if(geoLayer) map.removeLayer(geoLayer);
+  if(!geoData) return;
+
+  geoLayer=L.geoJSON(geoData,{
+    style:feature=>{
+      const id=String(feature.properties?.field_id ?? "");
+      const field=allFields.find(f=>String(f.field_id)===id);
+      const risk=field?.latest?.risk_level || "";
+      const active=filteredFields.some(f=>String(f.field_id)===id);
+      const selected=String(selectedFieldId)===id;
+
+      return {
+        color:selected ? "#187C49" : riskColor(risk),
+        weight:selected ? 3 : 1.4,
+        opacity:active ? .95 : .15,
+        fillColor:riskColor(risk),
+        fillOpacity:active ? (selected?.68:.38) : .04
+      };
+    },
+    onEachFeature:(feature,layer)=>{
+      const p=feature.properties || {};
+      const id=String(p.field_id ?? "");
+      layer.on("click",()=>{
+        selectedFieldId=id;
+        renderAll();
+        showFieldPopup(id,layer);
+      });
+    }
+  }).addTo(map);
+
+  fitVisibleBounds();
+  $("mapCount").textContent=`แสดง ${filteredFields.length.toLocaleString()} แปลง`;
+}
+
+function showFieldPopup(id,layer){
+  const f=allFields.find(x=>String(x.field_id)===String(id));
+  if(!f) return;
+  const p=f.properties;
+  const latest=f.latest || {};
+  const html=`
+    <div style="font-family:'Noto Sans Thai';min-width:180px">
+      <b style="font-size:12px;color:#269E61">${escapeHTML(id)}</b>
+      <div style="font-size:10px;margin-top:5px;line-height:1.8">
+        จังหวัด: ${escapeHTML(p.province || "—")}<br>
+        อำเภอ: ${escapeHTML(p.district || "—")}<br>
+        ตำบล: ${escapeHTML(p.subdistrict || "—")}<br>
+        ชนิดพืช: ${escapeHTML(p.crop_type || "—")}<br>
+        พื้นที่: ${formatNumber(p.area_rai)} ไร่<br>
+        NDVI: ${formatNumber(latest.ndvi)}<br>
+        Risk: ${escapeHTML(latest.risk_level || "—")}
+      </div>
+      <button onclick="openDetails('${encodeURIComponent(id)}')"
+        style="margin-top:8px;background:#269E61;color:white;border:0;border-radius:7px;padding:6px 10px;font-size:10px">
+        ดูประวัติข้อมูล
+      </button>
+    </div>`;
+  layer.bindPopup(html).openPopup();
+}
+
+function highlightMapField(id){
+  selectedFieldId=String(id);
+  drawMap();
+  if(!geoLayer) return;
+
+  let found=null;
+  geoLayer.eachLayer(layer=>{
+    if(String(layer.feature.properties?.field_id)===String(id)) found=layer;
+  });
+
+  if(found){
+    map.fitBounds(found.getBounds().pad(.8),{maxZoom:16});
+    showFieldPopup(id,found);
+  }
+}
+
+/* =========================================================
+   DATA HELPERS
+========================================================= */
+function normalizeKey(key){
+  return String(key ?? "").trim().toLowerCase()
+    .replace(/[\s_\-()./]+/g,"");
+}
+
+function getValue(obj, aliases){
+  if(!obj) return undefined;
+  const keys=Object.keys(obj);
+  for(const alias of aliases){
+    const found=keys.find(k=>normalizeKey(k)===normalizeKey(alias));
+    if(found!==undefined && obj[found]!==undefined && obj[found]!==null && obj[found]!==""){
+      return obj[found];
+    }
+  }
+  return undefined;
+}
+
+function toNumber(value){
+  if(value===null || value===undefined || value==="") return null;
+  const n=Number(String(value).replace(/,/g,"").replace(/[^\d.-]/g,""));
+  return Number.isFinite(n)?n:null;
+}
+
+function formatNumber(value,digits=2){
+  const n=toNumber(value);
+  if(n===null) return "—";
+  return n.toLocaleString("th-TH",{maximumFractionDigits:digits});
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[char]));
+}
+
+function getMonthValue(row){
+  return getValue(row,["month","เดือน","date","วันที่","period","month_year"]);
+}
+
+function monthSortValue(value){
+  if(value===null || value===undefined) return 0;
+  const s=String(value).trim();
+  const d=new Date(s);
+  if(!isNaN(d.getTime())) return d.getTime();
+
+  const match=s.match(/(\d{4})[-/](\d{1,2})/);
+  if(match) return Number(match[1])*100+Number(match[2]);
+
+  const thai=s.match(/(\d{1,2})[/-](\d{4})/);
+  if(thai) return Number(thai[2])*100+Number(thai[1]);
+
+  return 0;
+}
+
+function getRiskScore(row){
+  return toNumber(getValue(row,["risk_score","risk score","คะแนนความเสี่ยง"]));
+}
+
+function normalizeMonitoringRow(row){
+  return {
+    field_id:String(getValue(row,["field_id","field id","รหัสแปลง"]) ?? "").trim(),
+    month:getMonthValue(row),
+    ndvi:toNumber(getValue(row,["ndvi"])),
+    rainfall_mm:toNumber(getValue(row,["rainfall_mm","rainfall","ฝน","ปริมาณฝน"])),
+    temperature_c:toNumber(getValue(row,["temperature_c","temperature","temp","อุณหภูมิ"])),
+    water_status:getValue(row,["water_status","water status","สถานะน้ำ"]) ?? "",
+    yield_kg_rai:toNumber(getValue(row,["yield_kg_rai","yield","ผลผลิต","ผลผลิต_กก_ไร่"])),
+    risk_score:getRiskScore(row),
+    risk_level:normalizeRisk(getValue(row,["risk_level","risk level","ระดับความเสี่ยง"]))
+  };
+}
+
+/* =========================================================
+   LOAD DATA
+========================================================= */
+async function loadGeoJSON(){
+  const response=await fetch(GEOJSON_URL);
+  if(!response.ok) throw new Error("โหลด GeoJSON ไม่สำเร็จ: HTTP "+response.status);
+  const json=await response.json();
+  if(!json || !Array.isArray(json.features)) throw new Error("รูปแบบ GeoJSON ไม่ถูกต้อง");
+  geoData=json;
+}
+
+async function loadExcel(){
+  const response=await fetch(EXCEL_URL);
+  if(!response.ok) throw new Error("โหลด Excel ไม่สำเร็จ: HTTP "+response.status);
+  const buffer=await response.arrayBuffer();
+  const workbook=XLSX.read(buffer,{type:"array",cellDates:true});
+  const sheet=workbook.Sheets[workbook.SheetNames[0]];
+  excelRows=XLSX.utils.sheet_to_json(sheet,{defval:null});
+}
+
+function buildFields(){
+  if(!geoData) return;
+
+  const monitoring=excelRows.map(normalizeMonitoringRow)
+    .filter(r=>r.field_id);
+
+  const monthValues=[...new Set(monitoring.map(r=>r.month).filter(v=>v!==null && v!==undefined && v!==""))];
+  monthValues.sort((a,b)=>monthSortValue(a)-monthSortValue(b));
+  latestMonth=monthValues.length ? monthValues[monthValues.length-1] : null;
+
+  allFields=geoData.features.map(feature=>{
+    const p=feature.properties || {};
+    const id=String(p.field_id ?? "").trim();
+
+    const history=monitoring
+      .filter(r=>String(r.field_id)===id)
+      .sort((a,b)=>monthSortValue(a.month)-monthSortValue(b.month));
+
+    const latest=history.length ? history[history.length-1] : {};
+
+    return {
+      field_id:id,
+      properties:{
+        ...p,
+        field_id:id,
+        area_rai:toNumber(getValue(p,["area_rai","area rai","พื้นที่ไร่"])),
+        province:getValue(p,["province","จังหวัด"]) ?? "",
+        district:getValue(p,["district","อำเภอ"]) ?? "",
+        subdistrict:getValue(p,["subdistrict","ตำบล"]) ?? "",
+        crop_type:getValue(p,["crop_type","crop type","ชนิดพืช"]) ?? ""
+      },
+      history,
+      latest
+    };
+  });
+
+  populateFilters();
+  applyFilters();
+}
+
+/* =========================================================
+   FILTERS
+========================================================= */
+function uniqueSorted(values){
+  return [...new Set(values.filter(v=>v!==null && v!==undefined && String(v).trim()!==""))]
+    .map(String).sort((a,b)=>a.localeCompare(b,"th"));
+}
+
+function fillSelect(selectId,values,placeholder){
+  const select=$(selectId);
+  const old=select.value;
+  select.innerHTML=`<option value="">${placeholder}</option>`;
+  uniqueSorted(values).forEach(v=>{
+    const option=document.createElement("option");
+    option.value=v;option.textContent=v;
+    select.appendChild(option);
+  });
+  if([...select.options].some(o=>o.value===old)) select.value=old;
+}
+
+function populateFilters(){
+  fillSelect("provinceFilter",allFields.map(f=>f.properties.province),"ทุกจังหวัด");
+  fillSelect("cropFilter",allFields.map(f=>f.properties.crop_type),"ทุกชนิดพืช");
+  updateDistrictOptions();
+}
+
+function updateDistrictOptions(){
+  const province=$("provinceFilter").value;
+  const fields=province
+    ? allFields.filter(f=>String(f.properties.province)===province)
+    : allFields;
+  fillSelect("districtFilter",fields.map(f=>f.properties.district),"ทุกอำเภอ");
+}
+
+function applyFilters(){
+  const search=$("searchInput").value.trim().toLowerCase();
+  const province=$("provinceFilter").value;
+  const district=$("districtFilter").value;
+  const crop=$("cropFilter").value;
+  const risk=$("riskFilter").value;
+
+  filteredFields=allFields.filter(f=>{
+    const p=f.properties;
+    const searchable=[
+      f.field_id,p.province,p.district,p.subdistrict
+    ].join(" ").toLowerCase();
+
+    return (!search || searchable.includes(search)) &&
+      (!province || String(p.province)===province) &&
+      (!district || String(p.district)===district) &&
+      (!crop || String(p.crop_type)===crop) &&
+      (!risk || normalizeRisk(f.latest.risk_level)===risk);
+  });
+
+  renderAll();
+}
+
+$("searchInput").addEventListener("input",applyFilters);
+$("provinceFilter").addEventListener("change",()=>{
+  $("districtFilter").value="";
+  updateDistrictOptions();
+  applyFilters();
+});
+$("districtFilter").addEventListener("change",applyFilters);
+$("cropFilter").addEventListener("change",applyFilters);
+$("riskFilter").addEventListener("change",applyFilters);
+
+$("clearFilters").addEventListener("click",()=>{
+  $("searchInput").value="";
+  $("provinceFilter").value="";
+  $("districtFilter").value="";
+  $("cropFilter").value="";
+  $("riskFilter").value="";
+  updateDistrictOptions();
+  applyFilters();
+});
+
+/* =========================================================
+   RENDER KPI / TABLE / MAP / CHARTS
+========================================================= */
+function average(values){
+  const nums=values.map(toNumber).filter(v=>v!==null);
+  if(!nums.length) return null;
+  return nums.reduce((a,b)=>a+b,0)/nums.length;
+}
+
+function renderKPI(){
+  const count=filteredFields.length;
+  const area=filteredFields.reduce((sum,f)=>sum+(toNumber(f.properties.area_rai)||0),0);
+  const ndvi=average(filteredFields.map(f=>f.latest.ndvi));
+  const yieldValues=filteredFields.map(f=>f.latest.yield_kg_rai);
+  const yieldAvg=average(yieldValues);
+  const high=filteredFields.filter(f=>normalizeRisk(f.latest.risk_level)==="High").length;
+
+  $("kpiFields").textContent=count.toLocaleString("th-TH");
+  $("kpiArea").textContent=formatNumber(area,1);
+  $("kpiNdvi").textContent=ndvi===null?"—":ndvi.toFixed(3);
+  $("kpiYield").textContent=yieldAvg===null?"—":formatNumber(yieldAvg,1);
+  $("kpiHigh").textContent=high.toLocaleString("th-TH");
+}
+
+function renderTable(){
+  const body=$("fieldTableBody");
+  body.innerHTML="";
+
+  if(!filteredFields.length){
+    body.innerHTML=`<tr><td colspan="7"><div class="empty-state">ไม่พบข้อมูลที่ตรงกับตัวกรอง</div></td></tr>`;
+    $("tableCount").textContent="0 รายการ";
+    return;
+  }
+
+  filteredFields.forEach(f=>{
+    const p=f.properties;
+    const risk=normalizeRisk(f.latest.risk_level);
+    const riskClass=risk==="High"?"risk-high":risk==="Medium"?"risk-medium":"risk-low";
+    const tr=document.createElement("tr");
+    if(String(selectedFieldId)===String(f.field_id)) tr.classList.add("selected");
+
+    tr.innerHTML=`
+      <td class="field-id">${escapeHTML(f.field_id || "—")}</td>
+      <td>${escapeHTML(p.province || "—")}<br><span style="color:#9AA69D">${escapeHTML(p.district || "—")}</span></td>
+      <td>${escapeHTML(p.crop_type || "—")}</td>
+      <td>${formatNumber(p.area_rai,2)}</td>
+      <td>${formatNumber(f.latest.yield_kg_rai,1)}</td>
+      <td>${risk ? `<span class="risk ${riskClass}">${risk}</span>`:"—"}</td>
+      <td><button class="detail-btn" data-detail="${escapeHTML(f.field_id)}">รายละเอียด</button></td>
+    `;
+
+    tr.addEventListener("click",e=>{
+      if(e.target.closest(".detail-btn")) return;
+      highlightMapField(f.field_id);
+      renderTable();
+    });
+
+    tr.querySelector(".detail-btn").addEventListener("click",e=>{
+      e.stopPropagation();
+      openDetails(encodeURIComponent(f.field_id));
+    });
+
+    body.appendChild(tr);
+  });
+
+  $("tableCount").textContent=`${filteredFields.length.toLocaleString()} รายการ`;
+}
+
+function renderAll(){
+  renderKPI();
+  renderTable();
+  drawMap();
+  updateCharts();
+  $("panelSubtitle").textContent=`ข้อมูล ${filteredFields.length.toLocaleString()} จาก ${allFields.length.toLocaleString()} แปลง`;
+}
+
+/* =========================================================
+   CHARTS
+========================================================= */
+function destroyChart(id){
+  if(charts[id]){
+    charts[id].destroy();
+    delete charts[id];
+  }
+}
+
+function chartDefaults(){
+  return {
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{
+      legend:{labels:{font:{family:"Noto Sans Thai",size:9},boxWidth:9}},
+      tooltip:{titleFont:{family:"Noto Sans Thai"},bodyFont:{family:"Noto Sans Thai",size:10}}
+    },
+    scales:{
+      x:{ticks:{font:{family:"Noto Sans Thai",size:8}},grid:{display:false}},
+      y:{ticks:{font:{family:"Noto Sans Thai",size:8}},grid:{color:"#EEF2EE"}}
+    }
+  };
+}
+
+function updateCharts(){
+  updateRiskChart();
+  updateScatterChart();
+  updateTrendChart();
+  updateProvinceChart();
+}
+
+function updateRiskChart(){
+  destroyChart("risk");
+  const counts=["Low","Medium","High"].map(level=>
+    filteredFields.filter(f=>normalizeRisk(f.latest.risk_level)===level).length
+  );
+
+  charts.risk=new Chart($("riskChart"),{
+    type:"doughnut",
+    data:{
+      labels:["Low Risk","Medium Risk","High Risk"],
+      datasets:[{
+        data:counts,
+        backgroundColor:["#269E61","#E8B84C","#D96B60"],
+        borderWidth:3,borderColor:"#fff",hoverOffset:5
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:"66%",
+      plugins:{legend:{position:"bottom",labels:{font:{family:"Noto Sans Thai",size:9},boxWidth:9,padding:12}}}
+    }
+  });
+}
+
+function updateScatterChart(){
+  destroyChart("scatter");
+  const points=filteredFields
+    .filter(f=>toNumber(f.latest.ndvi)!==null && toNumber(f.latest.yield_kg_rai)!==null)
+    .map(f=>({
+      x:Number(f.latest.ndvi),
+      y:Number(f.latest.yield_kg_rai),
+      field_id:f.field_id
+    }));
+
+  charts.scatter=new Chart($("scatterChart"),{
+    type:"scatter",
+    data:{
+      datasets:[{
+        label:"Fields",
+        data:points,
+        backgroundColor:"#65B9DB",
+        pointRadius:4,
+        pointHoverRadius:6
+      }]
+    },
+    options:{
+      ...chartDefaults(),
+      onClick:(event,elements)=>{
+        if(!elements.length) return;
+        const point=points[elements[0].index];
+        if(point) highlightMapField(point.field_id);
+      },
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          callbacks:{label:ctx=>`NDVI: ${ctx.parsed.x} | Yield: ${ctx.parsed.y}`}
+        }
+      },
+      scales:{
+        x:{title:{display:true,text:"NDVI",font:{family:"Noto Sans Thai",size:9}},ticks:{font:{size:8}}},
+        y:{title:{display:true,text:"Yield (kg/rai)",font:{family:"Noto Sans Thai",size:9}},ticks:{font:{size:8}}}
+      }
+    }
+  });
+}
+
+function updateTrendChart(){
+  destroyChart("trend");
+
+  const rows=excelRows.map(normalizeMonitoringRow)
+    .filter(r=>filteredFields.some(f=>String(f.field_id)===String(r.field_id)));
+
+  const grouped={};
+  rows.forEach(r=>{
+    const key=String(r.month ?? "ไม่ระบุ");
+    if(!grouped[key]) grouped[key]={ndvi:[],yield:[],rain:[]};
+    if(r.ndvi!==null) grouped[key].ndvi.push(r.ndvi);
+    if(r.yield_kg_rai!==null) grouped[key].yield.push(r.yield_kg_rai);
+    if(r.rainfall_mm!==null) grouped[key].rain.push(r.rainfall_mm);
+  });
+
+  const labels=Object.keys(grouped).sort((a,b)=>monthSortValue(a)-monthSortValue(b));
+  const ndvi=labels.map(k=>average(grouped[k].ndvi));
+  const yieldData=labels.map(k=>average(grouped[k].yield));
+  const rain=labels.map(k=>average(grouped[k].rain));
+
+  charts.trend=new Chart($("trendChart"),{
+    type:"line",
+    data:{
+      labels,
+      datasets:[
+        {label:"NDVI เฉลี่ย",data:ndvi,borderColor:"#269E61",backgroundColor:"#269E6120",tension:.35,yAxisID:"y",spanGaps:true},
+        {label:"ผลผลิตเฉลี่ย",data:yieldData,borderColor:"#A78BFA",backgroundColor:"#A78BFA20",tension:.35,yAxisID:"y1",spanGaps:true},
+        {label:"ฝนเฉลี่ย (มม.)",data:rain,borderColor:"#65B9DB",backgroundColor:"#65B9DB20",tension:.35,yAxisID:"y1",spanGaps:true}
+      ]
+    },
+    options:{
+      ...chartDefaults(),
+      interaction:{mode:"index",intersect:false},
+      scales:{
+        x:{ticks:{font:{family:"Noto Sans Thai",size:8}},grid:{display:false}},
+        y:{position:"left",ticks:{font:{size:8}},grid:{color:"#EEF2EE"}},
+        y1:{position:"right",grid:{drawOnChartArea:false},ticks:{font:{size:8}}}
+      }
+    }
+  });
+}
+
+function updateProvinceChart(){
+  destroyChart("province");
+
+  const grouped={};
+  filteredFields.forEach(f=>{
+    const province=String(f.properties.province || "ไม่ระบุ");
+    if(!grouped[province]) grouped[province]={area:0,yields:[]};
+    grouped[province].area+=toNumber(f.properties.area_rai)||0;
+    if(toNumber(f.latest.yield_kg_rai)!==null) grouped[province].yields.push(Number(f.latest.yield_kg_rai));
+  });
+
+  const labels=Object.keys(grouped).sort((a,b)=>a.localeCompare(b,"th"));
+  const areas=labels.map(k=>grouped[k].area);
+  const yields=labels.map(k=>average(grouped[k].yields));
+
+  charts.province=new Chart($("provinceChart"),{
+    type:"bar",
+    data:{
+      labels,
+      datasets:[
+        {type:"bar",label:"พื้นที่ (ไร่)",data:areas,backgroundColor:"#269E61A8",borderRadius:5,yAxisID:"y"},
+        {type:"line",label:"ผลผลิตเฉลี่ย (กก./ไร่)",data:yields,borderColor:"#F4A261",backgroundColor:"#F4A261",tension:.3,yAxisID:"y1"}
+      ]
+    },
+    options:{
+      ...chartDefaults(),
+      scales:{
+        x:{ticks:{font:{family:"Noto Sans Thai",size:8}},grid:{display:false}},
+        y:{position:"left",ticks:{font:{size:8}}},
+        y1:{position:"right",grid:{drawOnChartArea:false},ticks:{font:{size:8}}}
+      }
+    }
+  });
+}
+
+/* =========================================================
+   TABS
+========================================================= */
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c=>c.classList.remove("active"));
+    btn.classList.add("active");
+    $(btn.dataset.tab).classList.add("active");
+
+    if(btn.dataset.tab==="chartsTab"){
+      setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),100);
+    }
+  });
+});
+
+/* =========================================================
+   FIELD HISTORY MODAL
+========================================================= */
+window.openDetails=function(encodedId){
+  const id=decodeURIComponent(encodedId);
+  const field=allFields.find(f=>String(f.field_id)===String(id));
+  if(!field) return;
+
+  $("modalTitle").textContent=`Field ${id}`;
+  $("modalSubtitle").textContent=
+    `${field.properties.province || "—"} · ${field.properties.district || "—"} · ประวัติข้อมูลรายเดือน`;
+
+  const history=field.history.slice(-4).reverse();
+
+  if(!history.length){
+    $("modalBody").innerHTML=`<div class="modal-empty">ไม่พบข้อมูลย้อนหลังสำหรับแปลงนี้</div>`;
+  }else{
+    const latest=history[0];
+    $("modalBody").innerHTML=`
+      <div class="history-summary">
+        <div class="history-box"><small>NDVI ล่าสุด</small><strong>${formatNumber(latest.ndvi,3)}</strong></div>
+        <div class="history-box"><small>ผลผลิต (กก./ไร่)</small><strong>${formatNumber(latest.yield_kg_rai,1)}</strong></div>
+        <div class="history-box"><small>Risk Score</small><strong>${formatNumber(latest.risk_score,2)}</strong></div>
+      </div>
+
+      <div style="overflow-x:auto">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>เดือน</th><th>NDVI</th><th>ฝน (มม.)</th>
+            <th>อุณหภูมิ (°C)</th><th>สถานะน้ำ</th>
+            <th>ผลผลิต</th><th>Risk Score</th><th>Risk Level</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${history.map(r=>`
+            <tr>
+              <td>${escapeHTML(r.month ?? "—")}</td>
+              <td>${formatNumber(r.ndvi,3)}</td>
+              <td>${formatNumber(r.rainfall_mm,1)}</td>
+              <td>${formatNumber(r.temperature_c,1)}</td>
+              <td>${escapeHTML(r.water_status || "—")}</td>
+              <td>${formatNumber(r.yield_kg_rai,1)}</td>
+              <td>${formatNumber(r.risk_score,2)}</td>
+              <td>${escapeHTML(r.risk_level || "—")}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      </div>
+      <div class="history-chart"><canvas id="historyChart"></canvas></div>
+    `;
+
+    const canvas=$("historyChart");
+    const chronological=[...history].reverse();
+    new Chart(canvas,{
+      type:"line",
+      data:{
+        labels:chronological.map(r=>r.month ?? "—"),
+        datasets:[{
+          label:"Risk Score",
+          data:chronological.map(r=>r.risk_score),
+          borderColor:"#D96B60",
+          backgroundColor:"#D96B6020",
+          fill:true,tension:.3,spanGaps:true
+        }]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{labels:{font:{family:"Noto Sans Thai",size:9}}}},
+        scales:{
+          y:{min:0,max:1,ticks:{font:{size:9}},grid:{color:"#EEF2EE"}},
+          x:{ticks:{font:{family:"Noto Sans Thai",size:9}},grid:{display:false}}
+        }
+      }
+    });
+  }
+
+  $("detailModal").classList.add("open");
+};
+
+$("closeModal").addEventListener("click",()=>$("detailModal").classList.remove("open"));
+$("detailModal").addEventListener("click",e=>{
+  if(e.target===$("detailModal")) $("detailModal").classList.remove("open");
+});
+
+/* =========================================================
+   UPLOAD FALLBACK
+========================================================= */
+$("geoUpload").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  try{
+    geoData=JSON.parse(await file.text());
+    if(!Array.isArray(geoData.features)) throw new Error("ไฟล์ไม่มี features");
+    if(excelRows.length) buildFields();
+    else{
+      allFields=geoData.features.map(feature=>{
+        const p=feature.properties || {};
+        return {
+          field_id:String(p.field_id ?? ""),
+          properties:{
+            ...p,
+            area_rai:toNumber(p.area_rai),
+            province:p.province || "",
+            district:p.district || "",
+            subdistrict:p.subdistrict || "",
+            crop_type:p.crop_type || ""
+          },
+          history:[],latest:{}
+        };
+      });
+      populateFilters();
+      applyFilters();
+    }
+    hideNotice();
+    setStatus("โหลด GeoJSON แล้ว","online");
+  }catch(err){
+    notify("ไม่สามารถอ่าน GeoJSON",err.message,true);
+  }
+});
+
+$("excelUpload").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  try{
+    const buffer=await file.arrayBuffer();
+    const workbook=XLSX.read(buffer,{type:"array",cellDates:true});
+    const sheet=workbook.Sheets[workbook.SheetNames[0]];
+    excelRows=XLSX.utils.sheet_to_json(sheet,{defval:null});
+    if(!geoData) throw new Error("กรุณาโหลด GeoJSON ก่อน");
+    buildFields();
+    hideNotice();
+    setStatus("โหลดข้อมูลครบแล้ว","online");
+  }catch(err){
+    notify("ไม่สามารถอ่าน Excel",err.message,true);
+  }
+});
+
+/* =========================================================
+   START APPLICATION
+========================================================= */
+async function startApp(){
+  initMap();
+
+  let geoError=null;
+  let excelError=null;
+
+  try{
+    await loadGeoJSON();
+  }catch(err){
+    geoError=err;
+    console.error("GeoJSON:",err);
+  }
+
+  try{
+    await loadExcel();
+  }catch(err){
+    excelError=err;
+    console.error("Excel:",err);
+  }
+
+  if(geoData && excelRows.length){
+    buildFields();
+    setStatus("เชื่อมต่อข้อมูลแล้ว","online");
+    hideNotice();
+  }else if(geoData && !excelRows.length){
+    allFields=geoData.features.map(feature=>{
+      const p=feature.properties || {};
+      return {
+        field_id:String(p.field_id ?? ""),
+        properties:{
+          ...p,
+          area_rai:toNumber(p.area_rai),
+          province:p.province || "",
+          district:p.district || "",
+          subdistrict:p.subdistrict || "",
+          crop_type:p.crop_type || ""
+        },
+        history:[],latest:{}
+      };
+    });
+    populateFilters();
+    applyFilters();
+    setStatus("โหลดเฉพาะ GeoJSON","error");
+    notify("โหลดข้อมูลไม่ครบ",
+      "โหลดขอบเขต GeoJSON ได้ แต่ไม่สามารถโหลด Excel ได้ กรุณา Upload ไฟล์ Excel เพื่อแสดงข้อมูลวิเคราะห์",true);
+  }else{
+    setStatus("ไม่สามารถเชื่อมต่อข้อมูล","error");
+    $("fieldTableBody").innerHTML=
+      `<tr><td colspan="7"><div class="empty-state">ไม่สามารถโหลดข้อมูลจากแหล่งข้อมูล กรุณา Upload GeoJSON และ Excel จากเครื่อง</div></td></tr>`;
+    notify("ไม่สามารถเชื่อมต่อแหล่งข้อมูล",
+      (geoError?.message || "ไม่สามารถโหลด GeoJSON") + " กรุณา Upload ไฟล์จากเครื่อง",true);
+  }
+
+  lucide.createIcons();
+}
+
+document.addEventListener("DOMContentLoaded",startApp);
+</script>
+</body>
+</html>
